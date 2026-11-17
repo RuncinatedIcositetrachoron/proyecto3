@@ -1661,6 +1661,7 @@ export class GameScene extends Phaser.Scene {
             let inverse = false;
             if (emitter.links[i][1] === 1) inverse = true;
             let plate = this.entities.find(entity => entity.id === emitter.links[i][0]);
+            if (!plate) {console.log("ERROR in isEmitterActive: emitter is connected to thin air"); return false;}
             if (this.isPlatePressed(plate, inverse) || this.isRecieverRecieving(plate, inverse)) {
                 return true;
             }
@@ -3148,6 +3149,7 @@ export class GameScene extends Phaser.Scene {
         }
         for (const object of explodeIds) {
             const entity = this.entities.find(entity => (entity.id === object))
+            if (!entity) {console.log("ERROR in burnStuff: entity to burn not found"); return;}
             entity.type = "box";
             entity.emitting = undefined;
         }
@@ -3339,6 +3341,7 @@ export class GameScene extends Phaser.Scene {
                 region: region
             });
             const maskFilter2 = masks2[0];
+            maskFilter2;
         }
         if (this.tempstorage2c) {
             const masks3 = Phaser.Actions.AddMaskShape(this.tempstorage2c, {
@@ -3346,8 +3349,10 @@ export class GameScene extends Phaser.Scene {
                 region: region
             });
             const maskFilter3 = masks3[0];
+            maskFilter3;
         }
         const maskFilter = masks[0];
+        maskFilter;
         if (!this.tempstorage2a) { console.log("fuck you"); return; }
         const copia = this.tempstorage2a;
         const copiaPortal = this.tempstorage2b;
@@ -3577,6 +3582,7 @@ export class GameScene extends Phaser.Scene {
             region: region
         });
         const maskFilter = masks[0];
+        maskFilter;
 
         const tween = this.tweens.add({
             targets: copy,
@@ -5144,6 +5150,7 @@ export class GameScene extends Phaser.Scene {
                     break;
             }
 
+            if (!entity) {console.log("ERROR in create: entity was not created, since its type was not found"); return;}
             if (portal !== -1) {
                 entity.portal = portal;
             }
