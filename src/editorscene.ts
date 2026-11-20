@@ -292,7 +292,7 @@ export class EditorScene extends Phaser.Scene {
 
   //CUSTOMIZAR HOTBAR
 
-  private tilesHotbar = [37, 3, 11, 27, 41, 66, 2, 17, 21];
+  private tilesHotbar = [37, 3, 11, 27, 41, 66, 2, 17, 21, 70];
 
   private variantesTiles = [
     [3, 4, 5, 6],

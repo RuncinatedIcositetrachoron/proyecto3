@@ -137,6 +137,10 @@ export function convertirNivel(nivel: NivelParseable): GameTypeLevel {
         case 68:
           level.push(["exit", x, y, -1, -1, [], tile]);
           break;
+      
+        case 70:
+          level.push(["raisedfloor", x, y, -1, -1, [], tile]);
+          break;
       }
     }
   }

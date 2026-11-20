@@ -1579,13 +1579,12 @@ export class GameScene extends Phaser.Scene {
     }
 
     private isDoor(x: number, y: number): boolean {
-        for (let i = 0; i < this.entities.length; i++) {
-            const entity = this.entities[i];
-            if (entity.secret === "flag" && entity.x === x &&
-                (entity.y === y || entity.y - 1 === y)) {
-                return true;
-            }
-        }
+        if (this.entities.find(entity => (entity.secret === "flag" && entity.x === x && (entity.y === y || entity.y - 1 === y)))) return true;
+        return false;
+    }
+    
+    private isRfloor(x: number, y: number): boolean {
+        if (this.entities.find(entity => (entity.type === "raisedfloor" && entity.x === x && entity.y === y))) return true;
         return false;
     }
 
@@ -2794,7 +2793,7 @@ export class GameScene extends Phaser.Scene {
                     player.x = savedPlayerX; player.y = savedPlayerY; player.dir = savedPlayerDir;
                     player.sprite.setPosition(this.offsetX + player.x * 16 * this.pixelmultiplier, this.offsetY + player.y * 16 * this.pixelmultiplier).setDepth(2 * player.y);
                 }
-                if (this.isDoor(newEntityX, newEntityY)) {
+                if (this.isDoor(newEntityX, newEntityY) || this.isRfloor(newEntityX, newEntityY)) {
                     return this.pushwall(player, this.opposite(origDir));
                 }
                 let portalHandled = false;
@@ -3074,7 +3073,7 @@ export class GameScene extends Phaser.Scene {
         const newX = this.tempstorage.x + dx;
         const newY = this.tempstorage.y + dy;
 
-        if (this.isDoor(newX, newY)) {
+        if (this.isDoor(newX, newY) || this.isRfloor(newX, newY)) {
             return false;
         }
         if (this.getPortalAt(newX, newY, dir)) {
@@ -5147,6 +5146,18 @@ export class GameScene extends Phaser.Scene {
                         entity.shadow = this.add.sprite(px - this.tilesize, py - this.tilesize, "printershadow", 0).setOrigin(0, 0).setScale(this.pixelmultiplier).setDepth(1);
                     }
 
+                    break;
+                
+                case "raisedfloor":
+                    entity = {
+                        type: "raisedfloor",
+                        x: x,
+                        y: y,
+                        id: i,
+                        links: [],
+                        pushable: false,
+                        sprite: this.add.sprite(px, py, "tileset-fogo", 69).setOrigin(1, 1).setScale(this.pixelmultiplier).setDepth(-0.5)
+                    };
                     break;
             }
 
