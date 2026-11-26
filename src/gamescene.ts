@@ -1791,17 +1791,6 @@ export class GameScene extends Phaser.Scene {
         }
     }
 
-    private obtenerAlphaPortal(entity: Entity): number {
-        const normal = entity.type === "wall" &&
-            entity.sprite.texture.key === "tileset-fogo" &&
-            esParedExteriorPortal(Number(entity.sprite.frame.name) + 1);
-
-        if (!normal && !this.isPortalActive(entity)) {
-            return 0.35;
-        }
-        return 1;
-    }
-
     private actualizarPortal(entity: Entity, mover: boolean = true, profundidad: boolean = true): void {
         if (entity.portal === undefined) return;
 
@@ -1815,7 +1804,6 @@ export class GameScene extends Phaser.Scene {
 
         const color = entity.portalcolor || 1;
         configurarPortal(entity.sprite2, color, entity.portal, normal);
-        entity.sprite2.setAlpha(entity.sprite.alpha * this.obtenerAlphaPortal(entity));
         entity.sprite2.setScale(this.pixelmultiplier);
         if (mover) entity.sprite2.setPosition(entity.sprite.x, entity.sprite.y);
         if (profundidad) entity.sprite2.setDepth(2 * entity.y + 1);
@@ -2579,8 +2567,6 @@ export class GameScene extends Phaser.Scene {
                         normal,
                         this.isPortalActive(portal)
                     );
-
-                    portal.sprite2.setAlpha(portal.sprite.alpha * this.obtenerAlphaPortal(portal));
                 }
             }
         }
@@ -3198,7 +3184,7 @@ export class GameScene extends Phaser.Scene {
     private actualizarAlphaPortal(entity: Entity, alpha: number): void {
         entity.sprite.setAlpha(alpha);
         if (entity.sprite2) {
-            entity.sprite2.setAlpha(alpha * this.obtenerAlphaPortal(entity));
+            entity.sprite2.setAlpha(alpha);
         }
         if (entity.shadow) {
             entity.shadow.setAlpha(alpha);
