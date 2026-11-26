@@ -1156,6 +1156,7 @@ export class GameScene extends Phaser.Scene {
             if (entity.type === "player") {
                 entity.sprite.stop();
                 entity.sprite.setTexture("lindseyi", entity.dir).setScale(this.pixelmultiplier).setDepth(10).setOrigin(1, 1.04);
+                entity.sprite.play("lindseyi" + entity.dir);
                 entity.sprite.setPosition(this.offsetX + entity.x * 16 * this.pixelmultiplier, this.offsetY + entity.y * 16 * this.pixelmultiplier);
             }
             entity.sprite.setDepth(2 * entity.y);
@@ -3173,6 +3174,7 @@ export class GameScene extends Phaser.Scene {
         player.sprite.once(Phaser.Animations.Events.ANIMATION_COMPLETE, () => {
             player.sprite.stop();
             player.sprite.setTexture("lindseyi", facing);
+            player.sprite.play("lindseyi" + facing);
             this.playerMoving = false;
             this.holdBufferOpen = false;
         }
@@ -3710,6 +3712,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     private animatePlayer(player: Entity, facing: number | undefined) {
+        player.sprite.stop();
         const animation = this.getLindseyAnimation(facing);
         let speed = this.lindseyspeed;
 
@@ -3783,6 +3786,7 @@ export class GameScene extends Phaser.Scene {
                     );
                 } else {
                     player.sprite.setTexture("lindseyi", facing);
+                    player.sprite.play("lindseyi" + facing);
                 }
 
                 if (this.playerPortalMask) {
@@ -3913,6 +3917,7 @@ export class GameScene extends Phaser.Scene {
                 this.updateEntityDepth(player);
                 player.sprite.stop();
                 player.sprite.setTexture("lindseyi", 0);
+                player.sprite.play("lindseyi0");
                 player.dir = 0;
                 if (this.community == false) {
                     if (player.sprite.filters) {
@@ -4026,7 +4031,7 @@ export class GameScene extends Phaser.Scene {
             frameWidth: 18,
             frameHeight: 42,
         });
-        this.load.spritesheet("lindseyi", "assets/lindsey.idle.spr.png", {
+        this.load.spritesheet("lindseyi", "assets/lindsey.idle-sheet.png", {
             frameWidth: 16,
             frameHeight: 28,
         });
@@ -4156,6 +4161,42 @@ export class GameScene extends Phaser.Scene {
         }
 
         if (!this.anims.exists("lindsey-up")) {
+            this.anims.create({
+                key: "lindseyi0",
+                frames: [
+                    { key: "lindseyi", frame: 0 },
+                    { key: "lindseyi", frame: 4 }
+                ],
+                frameRate: this.animationspeed/12,
+                repeat: -1
+            });
+            this.anims.create({
+                key: "lindseyi1",
+                frames: [
+                    { key: "lindseyi", frame: 1 },
+                    { key: "lindseyi", frame: 5 }
+                ],
+                frameRate: this.animationspeed/12,
+                repeat: -1
+            });
+            this.anims.create({
+                key: "lindseyi2",
+                frames: [
+                    { key: "lindseyi", frame: 2 },
+                    { key: "lindseyi", frame: 6 }
+                ],
+                frameRate: this.animationspeed/12,
+                repeat: -1
+            });
+            this.anims.create({
+                key: "lindseyi3",
+                frames: [
+                    { key: "lindseyi", frame: 3 },
+                    { key: "lindseyi", frame: 7 }
+                ],
+                frameRate: this.animationspeed/12,
+                repeat: -1
+            });
             this.anims.create({
                 key: "lindsey-up",
                 frames: [
