@@ -301,7 +301,8 @@ export class EditorScene extends Phaser.Scene {
     [41, 200, 201],
     [66, 68],
     [17, 18, 20, 19, 16, 39],
-    [21, 22, 23, 24]
+    [21, 22, 23, 24],
+    [70, 71]
   ];
 
   private casillasHotbar: Phaser.GameObjects.Rectangle[] = [];

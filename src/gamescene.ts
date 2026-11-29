@@ -24,6 +24,7 @@ interface Entity {
     type: string;
     x: number;
     y: number;
+    z?: number;
     id: number; // unique identifier assigned at birth
     dir?: number;
     emitting?: number;
@@ -1599,8 +1600,8 @@ export class GameScene extends Phaser.Scene {
         return false;
     }
 
-    private getEntityAt(x: number, y: number): Entity | undefined {
-        return this.entities.find(entity => entity.pushable === true && entity.x === x && entity.y === y);
+    private getEntityAt(x: number, y: number, z: number): Entity | undefined {
+        return this.entities.find(entity => entity.pushable === true && entity.x === x && entity.y === y && entity.z === z);
     }
 
     private getMirrorAt(x: number, y: number): Entity | undefined {
@@ -2237,7 +2238,7 @@ export class GameScene extends Phaser.Scene {
         cap.setDepth(depth);
     }
 
-    private addLaser(x: number, y: number, dir: number, first: boolean = false, phase: number = 0, source?: Entity): LaserVisual | undefined {
+    private addLaser(x: number, y: number, z: number, dir: number, first: boolean = false, phase: number = 0, source?: Entity): LaserVisual | undefined {
         let dx = 0;
         let dy = 0;
         switch (dir) {
@@ -2257,7 +2258,7 @@ export class GameScene extends Phaser.Scene {
                 return;
             }
         }
-        if (this.isWall(nextX, nextY) || (this.getEntityAt(nextX, nextY) && !this.getMirrorAt(nextX, nextY))) {
+        if (this.isWall(nextX, nextY) || (this.getEntityAt(nextX, nextY, z) && !this.getMirrorAt(nextX, nextY))) {
             return;
         }
         if (this.getMirrorAt(nextX, nextY)) {
@@ -2307,7 +2308,7 @@ export class GameScene extends Phaser.Scene {
         if (first) {
             this.addLaserTail(laser);
         }
-        const nextLaser = this.addLaser(nextX, nextY, dir, false, phase, source);
+        const nextLaser = this.addLaser(nextX, nextY, dir, z, false, phase, source);
         const portalAhead = this.getPortalAt(nextX + dx, nextY + dy, this.opposite(dir));
         if (!nextLaser && !portalAhead) {
             this.addLaserCap(laser);
@@ -2459,7 +2460,7 @@ export class GameScene extends Phaser.Scene {
             if (emitter.type === "laserEmissor") {
                 first = true;
             }
-            const nextLaser = this.addLaser(emitter.x, emitter.y, emitter.emitting, first, phase, emitter);
+            const nextLaser = this.addLaser(emitter.x, emitter.y, emitter.emitting, emitter.z, first, phase, emitter);
             if (emitter.type === "mirror" && !nextLaser) {
                 const turn = this.lasers.find(laser => laser.sprite.x === emitter.sprite.x && laser.sprite.y === emitter.sprite.y && laser.outgoingDir === emitter.emitting && laser.incomingDir !== laser.outgoingDir);
                 if (turn) {
@@ -2746,7 +2747,7 @@ export class GameScene extends Phaser.Scene {
                 return this.pushwall(player, this.opposite(origDir));
             }
 
-            const entity = this.getEntityAt(newX, newY);
+            const entity = this.getEntityAt(newX, newY, player.z);
             if (entity) {
                 this.pushing = true;
                 this.tempstorage = entity;
@@ -2880,7 +2881,7 @@ export class GameScene extends Phaser.Scene {
                     }
                 }
                 if (!portalHandled && !paradox) {
-                    const otherEntity = this.getEntityAt(newEntityX, newEntityY);
+                    const otherEntity = this.getEntityAt(newEntityX, newEntityY, player.z);
 
                     if (entity.portal !== undefined && entity.portal === this.opposite(dir) && otherEntity && this.isPortalActive(entity)) {
                         const entry = entity;
@@ -3010,7 +3011,7 @@ export class GameScene extends Phaser.Scene {
                             }
                         }
                     } else {
-                        if (this.isWall(newEntityX, newEntityY) || this.getEntityAt(newEntityX, newEntityY)) {
+                        if (this.isWall(newEntityX, newEntityY) || this.getEntityAt(newEntityX, newEntityY, player.z)) {
                             return this.pushwall(player, this.opposite(origDir));
                         }
                         entity.x = newEntityX;
@@ -3089,7 +3090,7 @@ export class GameScene extends Phaser.Scene {
             return true;
         }
 
-        if (this.isWall(newX, newY) || this.getEntityAt(newX, newY)) {
+        if (this.isWall(newX, newY) || this.getEntityAt(newX, newY, this.tempstorage.z)) {
             return false;
         }
 
@@ -4962,6 +4963,7 @@ export class GameScene extends Phaser.Scene {
                         type: "player",
                         x: x,
                         y: y,
+                        z: 0,
                         id: i,
                         dir: dir,
                         links: [],
@@ -4975,6 +4977,7 @@ export class GameScene extends Phaser.Scene {
                         type: "wall",
                         x: x,
                         y: y,
+                        z: 0,
                         id: i,
                         dir: dir,
                         links: [],
@@ -4989,6 +4992,7 @@ export class GameScene extends Phaser.Scene {
                         type: "box",
                         x: x,
                         y: y,
+                        z: 0,
                         id: i,
                         dir: dir,
                         links: [],
@@ -5009,6 +5013,7 @@ export class GameScene extends Phaser.Scene {
                         type: "mirror",
                         x: x,
                         y: y,
+                        z: 0,
                         id: i,
                         dir: dir,
                         links: [],
@@ -5028,6 +5033,7 @@ export class GameScene extends Phaser.Scene {
                         type: "laserEmissor",
                         x: x,
                         y: y,
+                        z: 0,
                         id: i,
                         dir: dir,
                         emitting: dir,
@@ -5048,6 +5054,7 @@ export class GameScene extends Phaser.Scene {
                         type: "laserReciever",
                         x: x,
                         y: y,
+                        z: 0,
                         id: i,
                         dir: dir,
                         links: [],
@@ -5061,6 +5068,7 @@ export class GameScene extends Phaser.Scene {
                         type: "goal",
                         x: x,
                         y: y,
+                        z: 0,
                         id: i,
                         links: [],
                         pushable: false,
@@ -5080,6 +5088,7 @@ export class GameScene extends Phaser.Scene {
                             type: "wall",
                             x: x,
                             y: y,
+                            z: 0,
                             id: i,
                             links: [],
                             pushable: false,
@@ -5092,6 +5101,7 @@ export class GameScene extends Phaser.Scene {
                             type: "wall",
                             x: x,
                             y: y,
+                            z: 0,
                             id: i,
                             links: [],
                             pushable: false,
@@ -5105,6 +5115,7 @@ export class GameScene extends Phaser.Scene {
                             type: "wall",
                             x: x,
                             y: y,
+                            z: 0,
                             id: i,
                             links: [],
                             pushable: false,
@@ -5155,6 +5166,7 @@ export class GameScene extends Phaser.Scene {
                         type: "wall",
                         x: x,
                         y: y,
+                        z: 0,
                         id: i,
                         links: [],
                         pushable: false,
@@ -5180,10 +5192,24 @@ export class GameScene extends Phaser.Scene {
                         type: "raisedfloor",
                         x: x,
                         y: y,
+                        z: 0,
                         id: i,
                         links: [],
                         pushable: false,
                         sprite: this.add.sprite(px, py, "tileset-fogo", 69).setOrigin(1, 1).setScale(this.pixelmultiplier).setDepth(-0.5)
+                    };
+                    break;
+                    
+                case "water":
+                    entity = {
+                        type: "water",
+                        x: x,
+                        y: y,
+                        z: -1,
+                        id: i,
+                        links: [],
+                        pushable: false,
+                        sprite: this.add.sprite(px, py, "tileset-fogo", 70).setOrigin(1, 1).setScale(this.pixelmultiplier).setDepth(-0.5)
                     };
                     break;
             }
