@@ -25,7 +25,7 @@ interface Entity {
     x: number;
     y: number;
     z?: number;
-    id: number; // unique identifier assigned at birth
+    id?: number; // unique identifier assigned at birth
     dir?: number;
     emitting?: number;
     portal?: number;
@@ -33,11 +33,17 @@ interface Entity {
     pushable: boolean;
     secret?: string;
     laserPhase?: number;
-    sprite: Phaser.GameObjects.Sprite;
+    sprite?: Phaser.GameObjects.Sprite;
     sprite2?: Phaser.GameObjects.Sprite;
     shadow?: Phaser.GameObjects.Sprite;
     outline?: Phaser.GameObjects.Image;
     portalcolor?: number;
+}
+
+interface Pit {
+    x: number;
+    y: number;
+    sprite: Phaser.GameObjects.Sprite;
 }
 
 interface TutorialNivel {
@@ -52,6 +58,7 @@ interface GameState {
         type: string;
         x: number;
         y: number;
+        z: number;
         dir?: number;
         portal?: number;
     }[];
@@ -477,6 +484,7 @@ export class GameScene extends Phaser.Scene {
     private sKey!: Phaser.Input.Keyboard.Key;
     private dKey!: Phaser.Input.Keyboard.Key;
     private entities: Entity[] = [];
+    private pits: Pit[] = [];
     private lasers: LaserVisual[] = [];
     private movingLasers: LaserVisual[] = [];
     private movingLaserCount = 0;
@@ -1148,6 +1156,7 @@ export class GameScene extends Phaser.Scene {
             const oldEntity = state.entities[i];
             entity.x = oldEntity.x;
             entity.y = oldEntity.y;
+            entity.z = oldEntity.z;
             entity.dir = oldEntity.dir;
             entity.portal = oldEntity.portal;
             entity.sprite.setPosition(this.offsetX + entity.x * 16 * this.pixelmultiplier, this.offsetY + entity.y * 16 * this.pixelmultiplier).setDepth(2 * entity.y);
@@ -1558,7 +1567,7 @@ export class GameScene extends Phaser.Scene {
 
     private assignlink(link: number[][], id: number): void { // converts parser links to id-based links
         const entity = this.entities.find(entity => (entity.id === id));
-        if (!entity) { console.log("ERROR in assignlink"); return; }
+        if (!entity) return;
         for (let i = 0; i < link.length; i++) {
             const linkedEntity = this.entities.find(entity => (entity.x === link[i][0] && entity.y === link[i][1]));
             if (!linkedEntity) { console.log("ERROR 2 in assignlink"); return; }
@@ -1590,11 +1599,11 @@ export class GameScene extends Phaser.Scene {
         return false;
     }
 
-    private isWall(x: number, y: number): boolean {
+    private isWall(x: number, y: number, z: number): boolean {
         if (y < 0 || y >= this.boardRows || x < 0 || x >= this.boardColumns) {
             return true;
         }
-        if (this.entities.find(entity => entity.type === "wall" && entity.x === x && entity.y === y)) {
+        if (this.entities.find(entity => entity.type === "wall" && entity.x === x && entity.y === y && entity.z === z)) {
             return true;
         }
         return false;
@@ -1620,7 +1629,7 @@ export class GameScene extends Phaser.Scene {
         return this.entities.find(entity => entity.portal === undefined && entity.id === link[0]);
     }
 
-    //PORTAL WITH PRESSURE PLATES
+    //LOGIC STUFF
 
     private isPortalActive(portal: Entity): boolean {
         if (portal.links.length === 1) return true;
@@ -2258,7 +2267,7 @@ export class GameScene extends Phaser.Scene {
                 return;
             }
         }
-        if (this.isWall(nextX, nextY) || (this.getEntityAt(nextX, nextY, z) && !this.getMirrorAt(nextX, nextY))) {
+        if (this.isWall(nextX, nextY, z) || (this.getEntityAt(nextX, nextY, z) && !this.getMirrorAt(nextX, nextY))) {
             return;
         }
         if (this.getMirrorAt(nextX, nextY)) {
@@ -2460,7 +2469,7 @@ export class GameScene extends Phaser.Scene {
             if (emitter.type === "laserEmissor") {
                 first = true;
             }
-            const nextLaser = this.addLaser(emitter.x, emitter.y, emitter.emitting, emitter.z, first, phase, emitter);
+            const nextLaser = this.addLaser(emitter.x, emitter.y, emitter.z, emitter.emitting, first, phase, emitter);
             if (emitter.type === "mirror" && !nextLaser) {
                 const turn = this.lasers.find(laser => laser.sprite.x === emitter.sprite.x && laser.sprite.y === emitter.sprite.y && laser.outgoingDir === emitter.emitting && laser.incomingDir !== laser.outgoingDir);
                 if (turn) {
@@ -2699,6 +2708,19 @@ export class GameScene extends Phaser.Scene {
         }
     }
 
+    private dropGrav(id: number) {
+        const entity = this.entities.find(entity => entity.id === id);
+        let pit: number = 0
+        if (this.pits.find(pit => pit.x === entity.x && pit.y === entity.y)) pit = -1;
+        if (pit) {
+            let others = this.entities.filter(entity2 => entity2.x === entity.x && entity2.y === entity.y && entity2.id !== entity.id);
+            for (const other of others) {
+                if (other.z >= pit) pit = other.z + 1;
+            }
+            entity.z = pit;
+        }
+    }
+
     private updatePosition(dx: number, dy: number, dir: number, origDx = dx, origDy = dy, origDir = dir): boolean {
         const player = this.entities.find(entity => entity.type === "player");
         this.pushing = false;
@@ -2743,7 +2765,7 @@ export class GameScene extends Phaser.Scene {
                 return true;
             }
 
-            if (this.isWall(newX, newY)) {
+            if (this.isWall(newX, newY, player.z)) {
                 return this.pushwall(player, this.opposite(origDir));
             }
 
@@ -3004,6 +3026,7 @@ export class GameScene extends Phaser.Scene {
 
                                 entry.x = newEntityX;
                                 entry.y = newEntityY;
+                                this.dropGrav(entry.id);
 
                                 this.animatePushable(entry);
 
@@ -3011,19 +3034,20 @@ export class GameScene extends Phaser.Scene {
                             }
                         }
                     } else {
-                        if (this.isWall(newEntityX, newEntityY) || this.getEntityAt(newEntityX, newEntityY, player.z)) {
+                        if (this.isWall(newEntityX, newEntityY, entity.z) || this.getEntityAt(newEntityX, newEntityY, player.z)) {
                             return this.pushwall(player, this.opposite(origDir));
                         }
                         entity.x = newEntityX;
                         entity.y = newEntityY;
                         this.animatePushable(entity);
+                        this.dropGrav(entity.id);
                     }
                 }
-
             }
 
             player.x = newX;
             player.y = newY;
+            this.dropGrav(player.id);
             player.dir = dx !== 0 ? dx : dy;
 
             const facing = this.opposite(dir);
@@ -3090,12 +3114,13 @@ export class GameScene extends Phaser.Scene {
             return true;
         }
 
-        if (this.isWall(newX, newY) || this.getEntityAt(newX, newY, this.tempstorage.z)) {
+        if (this.isWall(newX, newY, this.tempstorage.z) || this.getEntityAt(newX, newY, this.tempstorage.z)) {
             return false;
         }
 
         this.tempstorage.x = newX;
         this.tempstorage.y = newY;
+        this.dropGrav(this.tempstorage.id);
         this.animatePushable(this.tempstorage, true);
         if (!entry) {
             console.log("ERROR: YOU ARE EXITING A PORTAL WITH NO ENTRY");
@@ -5201,24 +5226,20 @@ export class GameScene extends Phaser.Scene {
                     break;
                     
                 case "water":
-                    entity = {
-                        type: "water",
+                    this.pits.push({
                         x: x,
                         y: y,
-                        z: -1,
-                        id: i,
-                        links: [],
-                        pushable: false,
                         sprite: this.add.sprite(px, py, "tileset-fogo", 70).setOrigin(1, 1).setScale(this.pixelmultiplier).setDepth(-0.5)
-                    };
+                    });
                     break;
             }
 
-            if (!entity) {console.log("ERROR in create: entity was not created, since its type was not found"); return;}
-            if (portal !== -1) {
-                entity.portal = portal;
+            if (entity) {
+                if (portal !== -1) {
+                    entity.portal = portal;
+                }
+                this.entities.push(entity);
             }
-            this.entities.push(entity);
         }
 
         for (let i = 0; i < level.length; i++) {
@@ -5251,6 +5272,58 @@ export class GameScene extends Phaser.Scene {
                 entity.outline = outline;
             }
         }
+
+        for (let y = 0; y < this.boardRows; y++) { // add walls for pit edges
+            for (let x = 0; x < this.boardColumns; x++) {
+                if (this.pits.find(pit => pit.x === x && pit.y === y)) {
+                    if (!this.pits.find(pit => pit.x === x && pit.y === y+1)) {
+                        this.entities.push({
+                            type: "wall",
+                            x: x,
+                            y: y+1,
+                            z: -1,
+                            links: [],
+                            pushable: false,
+                            sprite: this.add.sprite(x, y, "tileset-fogo", 71).setOrigin(1, 1).setScale(this.pixelmultiplier).setDepth(-0.5)
+                        })
+                    }
+                    if (!this.pits.find(pit => pit.x === x && pit.y === y-1)) {
+                        this.entities.push({
+                            type: "wall",
+                            x: x,
+                            y: y-1,
+                            z: -1,
+                            links: [],
+                            pushable: false,
+                            sprite: this.add.sprite(x, y, "tileset-fogo", 71).setOrigin(1, 1).setScale(this.pixelmultiplier).setDepth(-0.5)
+                        })
+                    }
+                    if (!this.pits.find(pit => pit.x === x+1 && pit.y === y)) {
+                        this.entities.push({
+                            type: "wall",
+                            x: x+1,
+                            y: y,
+                            z: -1,
+                            links: [],
+                            pushable: false,
+                            sprite: this.add.sprite(x, y, "tileset-fogo", 71).setOrigin(1, 1).setScale(this.pixelmultiplier).setDepth(-0.5)
+                        })
+                    }
+                    if (!this.pits.find(pit => pit.x === x-1 && pit.y === y)) {
+                        this.entities.push({
+                            type: "wall",
+                            x: x-1,
+                            y: y,
+                            z: -1,
+                            links: [],
+                            pushable: false,
+                            sprite: this.add.sprite(x, y, "tileset-fogo", 71).setOrigin(1, 1).setScale(this.pixelmultiplier).setDepth(-0.5)
+                        })
+                    }
+                }
+            }
+        }
+
         this.cursors = this.input.keyboard!.createCursorKeys();
         this.crearPantallaMuerte();
         this.crearAyudaMovimiento();
@@ -5307,7 +5380,7 @@ export class GameScene extends Phaser.Scene {
                 return false;
             }
             player.dir = 3;
-            this.history.push({ entities: this.entities.map(entity => ({ type: entity.type, x: entity.x, y: entity.y, dir: entity.dir, portal: entity.portal })) });
+            this.history.push({ entities: this.entities.map(entity => ({ type: entity.type, x: entity.x, y: entity.y, z: entity.z, dir: entity.dir, portal: entity.portal })) });
             movimientoRealizado = this.updatePosition(-1, 0, 1);
             this.playerVertical = false;
         }
@@ -5318,7 +5391,7 @@ export class GameScene extends Phaser.Scene {
                 return false;
             }
             player.dir = 1;
-            this.history.push({ entities: this.entities.map(entity => ({ type: entity.type, x: entity.x, y: entity.y, dir: entity.dir, portal: entity.portal })) });
+            this.history.push({ entities: this.entities.map(entity => ({ type: entity.type, x: entity.x, y: entity.y, z: entity.z, dir: entity.dir, portal: entity.portal })) });
             movimientoRealizado = this.updatePosition(1, 0, 3);
             this.playerVertical = false;
         }
@@ -5329,7 +5402,7 @@ export class GameScene extends Phaser.Scene {
                 return false;
             }
             player.dir = 0;
-            this.history.push({ entities: this.entities.map(entity => ({ type: entity.type, x: entity.x, y: entity.y, dir: entity.dir, portal: entity.portal })) });
+            this.history.push({ entities: this.entities.map(entity => ({ type: entity.type, x: entity.x, y: entity.y, z: entity.z, dir: entity.dir, portal: entity.portal })) });
             movimientoRealizado = this.updatePosition(0, -1, 2);
             this.playerVertical = true;
         }
@@ -5340,7 +5413,7 @@ export class GameScene extends Phaser.Scene {
                 return false;
             }
             player.dir = 2;
-            this.history.push({ entities: this.entities.map(entity => ({ type: entity.type, x: entity.x, y: entity.y, dir: entity.dir, portal: entity.portal })) });
+            this.history.push({ entities: this.entities.map(entity => ({ type: entity.type, x: entity.x, y: entity.y, z: entity.z, dir: entity.dir, portal: entity.portal })) });
             movimientoRealizado = this.updatePosition(0, 1, 0);
             this.playerVertical = true;
         }
