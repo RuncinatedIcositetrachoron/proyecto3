@@ -2317,7 +2317,7 @@ export class GameScene extends Phaser.Scene {
         if (first) {
             this.addLaserTail(laser);
         }
-        const nextLaser = this.addLaser(nextX, nextY, dir, z, false, phase, source);
+        const nextLaser = this.addLaser(nextX, nextY, z, dir, false, phase, source);
         const portalAhead = this.getPortalAt(nextX + dx, nextY + dy, this.opposite(dir));
         if (!nextLaser && !portalAhead) {
             this.addLaserCap(laser);
@@ -4133,6 +4133,7 @@ export class GameScene extends Phaser.Scene {
         });
 
         this.entities = [];
+        this.pits = [];
         this.history = [];
         this.lasers = [];
         this.menuup = 0;
