@@ -43,7 +43,6 @@ interface Entity {
 interface Pit {
     x: number;
     y: number;
-    sprite: Phaser.GameObjects.Sprite;
 }
 
 interface TutorialNivel {
@@ -1169,8 +1168,7 @@ export class GameScene extends Phaser.Scene {
                 entity.sprite.play("lindseyi" + entity.dir);
                 entity.sprite.setPosition(this.offsetX + entity.x * 16 * this.pixelmultiplier, this.offsetY + entity.y * 16 * this.pixelmultiplier);
             }
-            entity.sprite.setDepth(2 * entity.y);
-            if (entity.sprite2) entity.sprite2.setDepth(2 * entity.y + 1);
+            this.updateEntityDepth(entity);
             if (entity.type === "goal") entity.sprite.setDepth(-0.5)
         }
         for (const laser of this.lasers) {
@@ -1794,10 +1792,13 @@ export class GameScene extends Phaser.Scene {
     }
 
     private updateEntityDepth(entity: Entity) {
-        const depth = 2 * (entity.sprite.y - this.offsetY) / this.tilesize;
+        const depth = 2 * (entity.sprite.y - this.offsetY) / this.tilesize + (entity.z * this.boardColumns);
         entity.sprite.setDepth(depth);
         if (entity.sprite2) {
             entity.sprite2.setDepth(depth + 1);
+        }
+        if (entity.shadow) {
+            entity.shadow.setDepth(entity.z + 0.2)
         }
     }
 
@@ -4961,12 +4962,6 @@ export class GameScene extends Phaser.Scene {
 
         //creacion de entidades
 
-        for (let y = 0; y < this.boardRows; y++) {
-            for (let x = 0; x < this.boardColumns; x++) {
-                this.add.sprite(this.offsetX + x * this.tilesize, this.offsetY + y * this.tilesize, "tileset-fogo", 14).setOrigin(1, 1).setScale(this.pixelmultiplier).setDepth(-1);
-            }
-        }
-
         for (let i = 0; i < level.length; i++) {
             const data = level[i];
 
@@ -5230,7 +5225,6 @@ export class GameScene extends Phaser.Scene {
                     this.pits.push({
                         x: x,
                         y: y,
-                        sprite: this.add.sprite(px, py, "tileset-fogo", 70).setOrigin(1, 1).setScale(this.pixelmultiplier).setDepth(-0.5)
                     });
                     break;
             }
@@ -5240,6 +5234,14 @@ export class GameScene extends Phaser.Scene {
                     entity.portal = portal;
                 }
                 this.entities.push(entity);
+            }
+        }
+
+        for (let y = 0; y < this.boardRows; y++) {
+            for (let x = 0; x < this.boardColumns; x++) {
+                if (!this.pits.find(pit => (pit.x === x && pit.y === y))){
+                    this.add.sprite(this.offsetX + x * this.tilesize, this.offsetY + y * this.tilesize, "tileset-fogo", 14).setOrigin(1, 1).setScale(this.pixelmultiplier).setDepth(-1);
+                }
             }
         }
 
