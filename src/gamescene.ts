@@ -38,6 +38,7 @@ interface Entity {
     shadow?: Phaser.GameObjects.Sprite;
     outline?: Phaser.GameObjects.Image;
     portalcolor?: number;
+    initialDisplayOriginY?: number;
 }
 
 interface Pit {
@@ -1798,7 +1799,7 @@ export class GameScene extends Phaser.Scene {
             entity.sprite2.setDepth(depth + 1);
         }
         if (entity.shadow) {
-            entity.shadow.setDepth(entity.z + 0.2)
+            entity.shadow.setDepth(depth - this.boardColumns - 0.2)
         }
     }
 
@@ -2720,6 +2721,7 @@ export class GameScene extends Phaser.Scene {
             }
             entity.z = pit;
         }
+        entity.sprite.setDisplayOrigin(entity.sprite.displayOriginX, entity.initialDisplayOriginY + entity.z * 8)
     }
 
     private updatePosition(dx: number, dy: number, dir: number, origDx = dx, origDy = dy, origDir = dir): boolean {
@@ -3197,7 +3199,7 @@ export class GameScene extends Phaser.Scene {
 
     private duplicateSprite(sprite: Phaser.GameObjects.Sprite): Phaser.GameObjects.Sprite {
         const copy = this.add.sprite(sprite.x, sprite.y, sprite.texture.key, sprite.frame.name);
-        copy.setOrigin(sprite.originX, sprite.originY);
+        copy.setDisplayOrigin(sprite.displayOriginX, sprite.displayOriginY);
         copy.setScale(sprite.scaleX, sprite.scaleY);
         copy.setDepth(sprite.depth);
         copy.setAlpha(sprite.alpha);
@@ -3574,7 +3576,7 @@ export class GameScene extends Phaser.Scene {
         const animation = this.getLindseyAnimation(facing);
         let speed = this.lindseyspeed;
 
-        const copy = this.add.sprite(this.offsetX + startX * 16 * this.pixelmultiplier, this.offsetY + startY * 16 * this.pixelmultiplier, "lindsey", 0).setOrigin(1, 1.04).setScale(this.pixelmultiplier).setDepth(2 * startY + 1.1);
+        const copy = this.add.sprite(this.offsetX + startX * 16 * this.pixelmultiplier, this.offsetY + startY * 16 * this.pixelmultiplier, "lindsey", 0).setOrigin(16, 29).setScale(this.pixelmultiplier).setDepth(2 * startY + 1.1);
         copy.play(animation);
         const inicioX = copy.x;
         const inicioY = copy.y;
@@ -3707,7 +3709,7 @@ export class GameScene extends Phaser.Scene {
 
             if (entity.type === "player") {
                 entity.sprite.stop();
-                entity.sprite.setOrigin(1, 1.04);
+                entity.sprite.setDisplayOrigin(16, 29);
             }
 
             if (entity.type === "goal") {
@@ -4993,7 +4995,7 @@ export class GameScene extends Phaser.Scene {
                         dir: dir,
                         links: [],
                         pushable: false,
-                        sprite: this.add.sprite(px, py, "lindsey", 0).setOrigin(1, 1.04).setScale(this.pixelmultiplier).setDepth(2 * y)
+                        sprite: this.add.sprite(px, py, "lindsey", 0).setDisplayOrigin(16, 29).setScale(this.pixelmultiplier).setDepth(2 * y)
                     };
                     break;
 
@@ -5008,7 +5010,7 @@ export class GameScene extends Phaser.Scene {
                         links: [],
                         pushable: false,
                         secret: "flag",
-                        sprite: this.add.sprite(px, py, "door", 0).setOrigin(1, 1.04).setScale(this.pixelmultiplier).setDepth(2 * y)
+                        sprite: this.add.sprite(px, py, "door", 0).setOrigin(1, 1).setScale(this.pixelmultiplier).setDepth(2 * y)
                     };
                     break;
 
@@ -5238,6 +5240,7 @@ export class GameScene extends Phaser.Scene {
                     entity.portal = portal;
                 }
                 this.entities.push(entity);
+                entity.initialDisplayOriginY = entity.sprite.displayOriginY;
             }
         }
 
