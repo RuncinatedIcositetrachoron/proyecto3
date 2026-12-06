@@ -3029,7 +3029,6 @@ export class GameScene extends Phaser.Scene {
 
                                 entry.x = newEntityX;
                                 entry.y = newEntityY;
-                                this.dropGrav(entry.id);
 
                                 this.animatePushable(entry);
 
@@ -3043,14 +3042,12 @@ export class GameScene extends Phaser.Scene {
                         entity.x = newEntityX;
                         entity.y = newEntityY;
                         this.animatePushable(entity);
-                        this.dropGrav(entity.id);
                     }
                 }
             }
 
             player.x = newX;
             player.y = newY;
-            this.dropGrav(player.id);
             player.dir = dx !== 0 ? dx : dy;
 
             const facing = this.opposite(dir);
@@ -3123,7 +3120,6 @@ export class GameScene extends Phaser.Scene {
 
         this.tempstorage.x = newX;
         this.tempstorage.y = newY;
-        this.dropGrav(this.tempstorage.id);
         this.animatePushable(this.tempstorage, true);
         if (!entry) {
             console.log("ERROR: YOU ARE EXITING A PORTAL WITH NO ENTRY");
@@ -3249,6 +3245,7 @@ export class GameScene extends Phaser.Scene {
             },
             onComplete: () => {
                 if (saliendoPortal) this.actualizarAlphaPortal(entity, 1);
+                this.dropGrav(entity.id);
             }
         });
 
@@ -3789,6 +3786,7 @@ export class GameScene extends Phaser.Scene {
             },
             onComplete: () => {
                 this.actualizarAlphaPortal(player, 1);
+                this.dropGrav(player.id);
                 this.updateEntityDepth(player);
                 player.sprite.stop();
                 if (this.dead === true) {
@@ -5247,7 +5245,7 @@ export class GameScene extends Phaser.Scene {
         for (let y = 0; y < this.boardRows; y++) {
             for (let x = 0; x < this.boardColumns; x++) {
                 if (!this.pits.find(pit => (pit.x === x && pit.y === y))){
-                    this.add.sprite(this.offsetX + x * this.tilesize, this.offsetY + y * this.tilesize, "tileset-fogo", 14).setOrigin(1, 1).setScale(this.pixelmultiplier).setDepth(2 * (y - this.offsetY) / this.tilesize + (-1 * this.boardColumns));
+                    this.add.sprite(this.offsetX + x * this.tilesize, this.offsetY + y * this.tilesize, "tileset-fogo", 14).setOrigin(1, 1).setScale(this.pixelmultiplier).setDepth(2 * ((this.offsetY + y * this.tilesize) - this.offsetY) / this.tilesize + (-1 * this.boardColumns));
                 }
             }
         }
