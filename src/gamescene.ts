@@ -4052,6 +4052,10 @@ export class GameScene extends Phaser.Scene {
             frameWidth: 16,
             frameHeight: 28,
         });
+        this.load.spritesheet("newbox", "assets/newbox.png", {
+            frameWidth: 16,
+            frameHeight: 24,
+        })
         this.load.spritesheet("printershadow", "assets/printershadow.png", {
             frameWidth: 36,
             frameHeight: 56,
@@ -5018,7 +5022,7 @@ export class GameScene extends Phaser.Scene {
                         dir: dir,
                         links: [],
                         pushable: true,
-                        sprite: this.add.sprite(px, py, "spritestall", 0).setOrigin(1, 1).setScale(this.pixelmultiplier).setDepth(2 * y),
+                        sprite: this.add.sprite(px, py, "newbox", 0).setOrigin(1, 1).setScale(this.pixelmultiplier).setDepth(2 * y),
                         shadow: this.add.sprite(px - this.tilesize, py - this.tilesize, "boxshadow", 0).setOrigin(0, 0).setScale(this.pixelmultiplier).setDepth(1)
                     };
                     break;
@@ -5240,7 +5244,7 @@ export class GameScene extends Phaser.Scene {
         for (let y = 0; y < this.boardRows; y++) {
             for (let x = 0; x < this.boardColumns; x++) {
                 if (!this.pits.find(pit => (pit.x === x && pit.y === y))){
-                    this.add.sprite(this.offsetX + x * this.tilesize, this.offsetY + y * this.tilesize, "tileset-fogo", 14).setOrigin(1, 1).setScale(this.pixelmultiplier).setDepth(-1);
+                    this.add.sprite(this.offsetX + x * this.tilesize, this.offsetY + y * this.tilesize, "tileset-fogo", 14).setOrigin(1, 1).setScale(this.pixelmultiplier).setDepth(2 * (y - this.offsetY) / this.tilesize + (-1 * this.boardColumns));
                 }
             }
         }
