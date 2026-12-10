@@ -1159,16 +1159,17 @@ export class GameScene extends Phaser.Scene {
             entity.z = oldEntity.z;
             entity.dir = oldEntity.dir;
             entity.portal = oldEntity.portal;
-            entity.sprite.setPosition(this.offsetX + entity.x * 16 * this.pixelmultiplier, this.offsetY + entity.y * 16 * this.pixelmultiplier).setDepth(2 * entity.y);
+            entity.sprite.setPosition(this.offsetX + entity.x * 16 * this.pixelmultiplier, this.offsetY + entity.y * 16 * this.pixelmultiplier);
             if (entity.shadow) entity.shadow.setPosition(this.offsetX + entity.x * 16 * this.pixelmultiplier - this.tilesize, this.offsetY + entity.y * 16 * this.pixelmultiplier - this.tilesize);
             this.actualizarPortal(entity);
             this.actualizarAlphaPortal(entity, 1);
             if (entity.type === "player") {
                 entity.sprite.stop();
-                entity.sprite.setTexture("lindseyi", entity.dir).setScale(this.pixelmultiplier).setDepth(10).setOrigin(1, 1.04);
+                entity.sprite.setTexture("lindseyi", entity.dir).setScale(this.pixelmultiplier).setOrigin(1, 1.04);
                 entity.sprite.play("lindseyi" + entity.dir);
                 entity.sprite.setPosition(this.offsetX + entity.x * 16 * this.pixelmultiplier, this.offsetY + entity.y * 16 * this.pixelmultiplier);
             }
+            entity.sprite.setDisplayOrigin(entity.sprite.displayOriginX, entity.initialDisplayOriginY + entity.z * 8);
             this.updateEntityDepth(entity);
             if (entity.type === "goal") entity.sprite.setDepth(-0.5)
         }
@@ -2714,14 +2715,12 @@ export class GameScene extends Phaser.Scene {
         const entity = this.entities.find(entity => entity.id === id);
         let pit: number = 0
         if (this.pits.find(pit => pit.x === entity.x && pit.y === entity.y)) pit = -1;
-        if (pit) {
-            let others = this.entities.filter(entity2 => entity2.x === entity.x && entity2.y === entity.y && entity2.id !== entity.id);
-            for (const other of others) {
-                if (other.z >= pit) pit = other.z + 1;
-            }
-            entity.z = pit;
+        let others = this.entities.filter(entity2 => entity2.x === entity.x && entity2.y === entity.y && entity2.z < entity.z && entity2.id !== entity.id);
+        for (const other of others) {
+            if (other.z >= pit) pit = other.z + 1;
         }
-        entity.sprite.setDisplayOrigin(entity.sprite.displayOriginX, entity.initialDisplayOriginY + entity.z * 8)
+        entity.z = pit;
+        entity.sprite.setDisplayOrigin(entity.sprite.displayOriginX, entity.initialDisplayOriginY + entity.z * 8);
     }
 
     private updatePosition(dx: number, dy: number, dir: number, origDx = dx, origDy = dy, origDir = dir): boolean {
@@ -5354,6 +5353,9 @@ export class GameScene extends Phaser.Scene {
             }
         }
         this.laserFunction();
+        for(const entity of this.entities) {
+            this.updateEntityDepth(entity);
+        }
         this.flagCheck();
         this.sonidosPreparados = true;
         this.animateEntrance();
