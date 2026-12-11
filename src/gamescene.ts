@@ -66,6 +66,7 @@ interface GameState {
 
 interface LaserVisual {
     sprite: Phaser.GameObjects.Sprite;
+    z: number;
     incomingDir: number;
     outgoingDir: number;
     incomingPhase: number;
@@ -1170,6 +1171,7 @@ export class GameScene extends Phaser.Scene {
                 entity.sprite.setPosition(this.offsetX + entity.x * 16 * this.pixelmultiplier, this.offsetY + entity.y * 16 * this.pixelmultiplier);
             }
             entity.sprite.setDisplayOrigin(entity.sprite.displayOriginX, entity.initialDisplayOriginY + entity.z * 8);
+            if (entity.shadow) entity.shadow.setDisplayOrigin(entity.shadow.displayOriginX, entity.initialDisplayOriginY - 24 + entity.z * 8);
             this.updateEntityDepth(entity);
             if (entity.type === "goal") entity.sprite.setDepth(-0.5)
         }
@@ -1741,6 +1743,7 @@ export class GameScene extends Phaser.Scene {
         this.playLaserAnimation(body, animation, phase);
         const visual: LaserVisual = {
             sprite: body,
+            z: source.z,
             source: source,
             visualOffsetX: 0,
             visualOffsetY: 0,
@@ -1800,7 +1803,7 @@ export class GameScene extends Phaser.Scene {
             entity.sprite2.setDepth(depth + 1);
         }
         if (entity.shadow) {
-            entity.shadow.setDepth(depth - this.boardColumns - 0.2)
+            entity.shadow.setDepth(depth - (this.boardColumns / 2));
         }
     }
 
@@ -2377,6 +2380,7 @@ export class GameScene extends Phaser.Scene {
         this.playLaserAnimation(turn, animation, phase);
         const visual: LaserVisual = {
             sprite: turn,
+            z: mirror.z,
             source: mirror,
             visualOffsetX: mirror.sprite.x - (this.offsetX + mirror.x * this.tilesize),
             visualOffsetY: mirror.sprite.y - (this.offsetY + mirror.y * this.tilesize),
@@ -2496,16 +2500,16 @@ export class GameScene extends Phaser.Scene {
         if (player === undefined) { console.log("ERROR: there is no player, idiot."); return true; }
         const currX = player.x;
         const currY = player.y;
-        if (this.lasers.find((laser) => (laser.sprite.x === this.offsetX + currX * this.tilesize && laser.sprite.y === this.offsetY + (currY - 1) * this.tilesize && laser.outgoingDir == 2)) || this.entities.find((emissor) => (emissor.y === currY - 1 && emissor.x === currX && emissor.emitting === 2))) {
+        if (this.lasers.find((laser) => (laser.sprite.x === this.offsetX + currX * this.tilesize && laser.sprite.y === this.offsetY + (currY - 1) * this.tilesize && laser.outgoingDir == 2 && laser.z === player.z)) || this.entities.find((emissor) => (emissor.y === currY - 1 && emissor.x === currX && emissor.emitting === 2 && emissor.z === player.z))) {
             return true;
         }
-        if (this.lasers.find((laser) => (laser.sprite.y === this.offsetY + currY * this.tilesize && laser.sprite.x === this.offsetX + (currX + 1) * this.tilesize && laser.outgoingDir == 3)) || this.entities.find((emissor) => (emissor.y === currY && emissor.x === currX + 1 && emissor.emitting === 3))) {
+        if (this.lasers.find((laser) => (laser.sprite.y === this.offsetY + currY * this.tilesize && laser.sprite.x === this.offsetX + (currX + 1) * this.tilesize && laser.outgoingDir == 3 && laser.z === player.z)) || this.entities.find((emissor) => (emissor.y === currY && emissor.x === currX + 1 && emissor.emitting === 3 && emissor.z === player.z))) {
             return true;
         }
-        if (this.lasers.find((laser) => (laser.sprite.x === this.offsetX + currX * this.tilesize && laser.sprite.y === this.offsetY + (currY + 1) * this.tilesize && laser.outgoingDir == 0)) || this.entities.find((emissor) => (emissor.y === currY + 1 && emissor.x === currX && emissor.emitting === 0))) {
+        if (this.lasers.find((laser) => (laser.sprite.x === this.offsetX + currX * this.tilesize && laser.sprite.y === this.offsetY + (currY + 1) * this.tilesize && laser.outgoingDir == 0 && laser.z === player.z)) || this.entities.find((emissor) => (emissor.y === currY + 1 && emissor.x === currX && emissor.emitting === 0 && emissor.z === player.z))) {
             return true;
         }
-        if (this.lasers.find((laser) => (laser.sprite.y === this.offsetY + currY * this.tilesize && laser.sprite.x === this.offsetX + (currX - 1) * this.tilesize && laser.outgoingDir == 1)) || this.entities.find((emissor) => (emissor.y === currY && emissor.x === currX - 1 && emissor.emitting === 1))) {
+        if (this.lasers.find((laser) => (laser.sprite.y === this.offsetY + currY * this.tilesize && laser.sprite.x === this.offsetX + (currX - 1) * this.tilesize && laser.outgoingDir == 1 && laser.z === player.z)) || this.entities.find((emissor) => (emissor.y === currY && emissor.x === currX - 1 && emissor.emitting === 1 && emissor.z === player.z))) {
             return true;
         }
         return false;
@@ -2721,6 +2725,8 @@ export class GameScene extends Phaser.Scene {
         }
         entity.z = pit;
         entity.sprite.setDisplayOrigin(entity.sprite.displayOriginX, entity.initialDisplayOriginY + entity.z * 8);
+        if (entity.shadow) entity.shadow.setDisplayOrigin(entity.shadow.displayOriginX, entity.initialDisplayOriginY - 24 + entity.z * 8);
+        this.laserFunction();
     }
 
     private updatePosition(dx: number, dy: number, dir: number, origDx = dx, origDy = dy, origDir = dir): boolean {
