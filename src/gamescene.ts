@@ -1790,7 +1790,6 @@ export class GameScene extends Phaser.Scene {
             );
             entity.outline.setScale(escala);
             entity.outline.setAngle(direccion * 90);
-            entity.outline.setDepth(entity.sprite.depth + 1.01);
             entity.outline.setAlpha(entity.sprite.alpha);
         }
     }
@@ -2729,6 +2728,8 @@ export class GameScene extends Phaser.Scene {
         entity.z = pit;
         entity.sprite.setDisplayOrigin(entity.sprite.displayOriginX, entity.initialDisplayOriginY + entity.z * 8);
         if (entity.shadow) entity.shadow.setDisplayOrigin(entity.shadow.displayOriginX, entity.initialDisplayOriginY - 24 + entity.z * 8);
+        if (entity.sprite2) entity.sprite2.setDisplayOrigin(entity.sprite2.displayOriginX, entity.initialDisplayOriginY + entity.z * 8);
+        if (entity.outline) entity.outline.setDisplayOrigin(entity.outline.displayOriginX, entity.initialDisplayOriginY + entity.z * 8);
         this.updateEntityDepth(entity);
         this.laserFunction();
     }
@@ -3244,7 +3245,6 @@ export class GameScene extends Phaser.Scene {
             duration: speed,
             ease: "Linear",
             onUpdate: () => {
-                this.updateEntityDepth(entity);
                 this.updateLaserPositions();
                 if (saliendoPortal) {
                     const distancia = Math.abs(entity.sprite.x - inicioX) + Math.abs(entity.sprite.y - inicioY);
@@ -3704,22 +3704,15 @@ export class GameScene extends Phaser.Scene {
                 this.offsetX + entity.x * this.tilesize,
                 this.offsetY + entity.y * this.tilesize
             );
-
-            entity.sprite.setDepth(2 * entity.y);
-
             if (entity.shadow) {
                 entity.shadow.setPosition(this.offsetX + entity.x * this.tilesize - this.tilesize, this.offsetY + entity.y * this.tilesize - this.tilesize);
             }
-
+            this.updateEntityDepth(entity);
             this.actualizarPortal(entity);
 
             if (entity.type === "player") {
                 entity.sprite.stop();
                 entity.sprite.setDisplayOrigin(16, 29);
-            }
-
-            if (entity.type === "goal") {
-                entity.sprite.setDepth(-0.5);
             }
         }
 
@@ -3771,7 +3764,6 @@ export class GameScene extends Phaser.Scene {
             duration: speed,
             ease: "Linear",
             onUpdate: () => {
-                this.updateEntityDepth(player);
                 if (this.playerPortalMask) {
                     const distancia = Math.abs(player.sprite.x - inicioX) + Math.abs(player.sprite.y - inicioY);
                     const avance = Math.min(1, distancia / this.tilesize);
