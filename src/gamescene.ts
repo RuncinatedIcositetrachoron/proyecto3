@@ -1173,7 +1173,6 @@ export class GameScene extends Phaser.Scene {
             entity.sprite.setDisplayOrigin(entity.sprite.displayOriginX, entity.initialDisplayOriginY + entity.z * 8);
             if (entity.shadow) entity.shadow.setDisplayOrigin(entity.shadow.displayOriginX, entity.initialDisplayOriginY - 24 + entity.z * 8);
             this.updateEntityDepth(entity);
-            if (entity.type === "goal") entity.sprite.setDepth(-0.5)
         }
         for (const laser of this.lasers) {
             this.destroyLaser(laser);
@@ -1797,13 +1796,15 @@ export class GameScene extends Phaser.Scene {
     }
 
     private updateEntityDepth(entity: Entity) {
-        const depth = 2 * (entity.sprite.y - this.offsetY) / this.tilesize + (entity.z * this.boardColumns);
-        entity.sprite.setDepth(depth);
+        const depth = entity.y + (entity.z * 2 * this.boardColumns);
+        
+        if (entity.type === "goal" || entity.type === "raisedfloor") entity.sprite.setDepth(depth - this.boardColumns);
+        else entity.sprite.setDepth(depth);
         if (entity.sprite2) {
             entity.sprite2.setDepth(depth + 1);
         }
         if (entity.shadow) {
-            entity.shadow.setDepth(depth - (this.boardColumns / 2));
+            entity.shadow.setDepth(entity.y + 1 + (entity.z * this.boardColumns) + 0.1);
         }
     }
 
@@ -5243,6 +5244,7 @@ export class GameScene extends Phaser.Scene {
                     entity.portal = portal;
                 }
                 this.entities.push(entity);
+                if (entity.type === "goal" || entity.type === "raisedfloor")  {this.updateEntityDepth(entity); console.log("hi!");}
                 entity.initialDisplayOriginY = entity.sprite.displayOriginY;
             }
         }
@@ -5250,7 +5252,7 @@ export class GameScene extends Phaser.Scene {
         for (let y = 0; y < this.boardRows; y++) {
             for (let x = 0; x < this.boardColumns; x++) {
                 if (!this.pits.find(pit => (pit.x === x && pit.y === y))){
-                    this.add.sprite(this.offsetX + x * this.tilesize, this.offsetY + y * this.tilesize, "tileset-fogo", 14).setOrigin(1, 1).setScale(this.pixelmultiplier).setDepth(2 * ((this.offsetY + y * this.tilesize) - this.offsetY) / this.tilesize + (-1 * this.boardColumns));
+                    this.add.sprite(this.offsetX + x * this.tilesize, this.offsetY + y * this.tilesize, "tileset-fogo", 14).setOrigin(1, 1).setScale(this.pixelmultiplier).setDepth(y - (1 * this.boardColumns) -0.1);
                 }
             }
         }
