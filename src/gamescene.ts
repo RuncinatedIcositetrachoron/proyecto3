@@ -1796,19 +1796,22 @@ export class GameScene extends Phaser.Scene {
     }
 
     private updateEntityDepth(entity: Entity) {
-        const depth = entity.y + (entity.z * 2 * this.boardColumns);
+        const depth = entity.y + (entity.z * 2 * this.boardRows);
         
-        if (entity.type === "goal" || entity.type === "raisedfloor") entity.sprite.setDepth(depth - this.boardColumns);
+        if (entity.type === "goal" || entity.type === "raisedfloor") entity.sprite.setDepth(depth - this.boardRows);
         else entity.sprite.setDepth(depth);
         if (entity.sprite2) {
             entity.sprite2.setDepth(depth + 1);
         }
+        if (entity.outline) {
+            entity.outline.setDepth(entity.sprite.depth);
+        }
         if (entity.shadow) {
-            entity.shadow.setDepth(entity.y + 1 + (entity.z * this.boardColumns) + 0.1);
+            entity.shadow.setDepth(entity.y + 1 + (entity.z * 2 * this.boardRows - this.boardRows) + 0.1);
         }
     }
 
-    private actualizarPortal(entity: Entity, mover: boolean = true, profundidad: boolean = true): void {
+    private actualizarPortal(entity: Entity, mover: boolean = true,): void {
         if (entity.portal === undefined) return;
 
         const normal = entity.type === "wall" &&
@@ -1823,7 +1826,6 @@ export class GameScene extends Phaser.Scene {
         configurarPortal(entity.sprite2, color, entity.portal, normal);
         entity.sprite2.setScale(this.pixelmultiplier);
         if (mover) entity.sprite2.setPosition(entity.sprite.x, entity.sprite.y);
-        if (profundidad) entity.sprite2.setDepth(2 * entity.y + 1);
     }
 
     private addLaserTail(laser: LaserVisual) {
@@ -2727,6 +2729,7 @@ export class GameScene extends Phaser.Scene {
         entity.z = pit;
         entity.sprite.setDisplayOrigin(entity.sprite.displayOriginX, entity.initialDisplayOriginY + entity.z * 8);
         if (entity.shadow) entity.shadow.setDisplayOrigin(entity.shadow.displayOriginX, entity.initialDisplayOriginY - 24 + entity.z * 8);
+        this.updateEntityDepth(entity);
         this.laserFunction();
     }
 
@@ -2877,7 +2880,7 @@ export class GameScene extends Phaser.Scene {
 
                         entity.sprite.setPosition(this.offsetX + entity.x * 16 * this.pixelmultiplier, this.offsetY + entity.y * 16 * this.pixelmultiplier);
                         if (entity.shadow) entity.shadow.setPosition(this.offsetX + entity.x * 16 * this.pixelmultiplier - this.tilesize, this.offsetY + entity.y * 16 * this.pixelmultiplier - this.tilesize);
-                        this.actualizarPortal(entity, true, false);
+                        this.actualizarPortal(entity, true);
 
                         let done = false;
                         switch (exit.portal) {
@@ -3135,7 +3138,7 @@ export class GameScene extends Phaser.Scene {
             this.animateBPortalEntry(entry.x, entry.y, entry.portal);
         }
         this.maskBoxPortal(this.tempstorage, this.tempstorage.x - dx, this.tempstorage.y - dy, this.opposite(dir));
-        this.actualizarPortal(this.tempstorage, false, false);
+        this.actualizarPortal(this.tempstorage, false);
         return true;
     }
 
@@ -3793,7 +3796,6 @@ export class GameScene extends Phaser.Scene {
             onComplete: () => {
                 this.actualizarAlphaPortal(player, 1);
                 this.dropGrav(player.id);
-                this.updateEntityDepth(player);
                 player.sprite.stop();
                 if (this.dead === true) {
                     player.sprite.setOrigin(0.96, 36 / 35).play("lindseydie" + String(facing));
@@ -4999,7 +5001,7 @@ export class GameScene extends Phaser.Scene {
                         dir: dir,
                         links: [],
                         pushable: false,
-                        sprite: this.add.sprite(px, py, "lindsey", 0).setDisplayOrigin(16, 29).setScale(this.pixelmultiplier).setDepth(2 * y)
+                        sprite: this.add.sprite(px, py, "lindsey", 0).setDisplayOrigin(16, 29).setScale(this.pixelmultiplier)
                     };
                     break;
 
@@ -5014,7 +5016,7 @@ export class GameScene extends Phaser.Scene {
                         links: [],
                         pushable: false,
                         secret: "flag",
-                        sprite: this.add.sprite(px, py, "door", 0).setOrigin(1, 1).setScale(this.pixelmultiplier).setDepth(2 * y)
+                        sprite: this.add.sprite(px, py, "door", 0).setOrigin(1, 1).setScale(this.pixelmultiplier)
                     };
                     break;
 
@@ -5028,8 +5030,8 @@ export class GameScene extends Phaser.Scene {
                         dir: dir,
                         links: [],
                         pushable: true,
-                        sprite: this.add.sprite(px, py, "newbox", 0).setOrigin(1, 1).setScale(this.pixelmultiplier).setDepth(2 * y),
-                        shadow: this.add.sprite(px - this.tilesize, py - this.tilesize, "boxshadow", 0).setOrigin(0, 0).setScale(this.pixelmultiplier).setDepth(1)
+                        sprite: this.add.sprite(px, py, "newbox", 0).setOrigin(1, 1).setScale(this.pixelmultiplier),
+                        shadow: this.add.sprite(px - this.tilesize, py - this.tilesize, "boxshadow", 0).setOrigin(0, 0).setScale(this.pixelmultiplier)
                     };
                     break;
 
@@ -5049,7 +5051,7 @@ export class GameScene extends Phaser.Scene {
                         dir: dir,
                         links: [],
                         pushable: true,
-                        sprite: this.add.sprite(px, py, "tileset-fogo", mirrorFrame).setOrigin(1, 1).setScale(this.pixelmultiplier).setDepth(2 * y)
+                        sprite: this.add.sprite(px, py, "tileset-fogo", mirrorFrame).setOrigin(1, 1).setScale(this.pixelmultiplier)
                     };
                     break;
 
@@ -5070,7 +5072,7 @@ export class GameScene extends Phaser.Scene {
                         emitting: dir,
                         links: [],
                         pushable: true,
-                        sprite: this.add.sprite(px, py, "tileset-fogo", emitterFrame).setOrigin(1, 1).setScale(this.pixelmultiplier).setDepth(2 * y)
+                        sprite: this.add.sprite(px, py, "tileset-fogo", emitterFrame).setOrigin(1, 1).setScale(this.pixelmultiplier)
                     };
                     break;
 
@@ -5090,7 +5092,7 @@ export class GameScene extends Phaser.Scene {
                         dir: dir,
                         links: [],
                         pushable: true,
-                        sprite: this.add.sprite(px, py, "tileset-fogo", recieverFrame).setOrigin(1, 1).setScale(this.pixelmultiplier).setDepth(2 * y)
+                        sprite: this.add.sprite(px, py, "tileset-fogo", recieverFrame).setOrigin(1, 1).setScale(this.pixelmultiplier)
                     };
                     break;
 
@@ -5103,7 +5105,7 @@ export class GameScene extends Phaser.Scene {
                         id: i,
                         links: [],
                         pushable: false,
-                        sprite: this.add.sprite(px, py, "tileset-fogo", 1).setOrigin(1, 1).setScale(this.pixelmultiplier).setDepth(-0.5)
+                        sprite: this.add.sprite(px, py, "tileset-fogo", 1).setOrigin(1, 1).setScale(this.pixelmultiplier)
                     };
                     break;
 
@@ -5123,7 +5125,7 @@ export class GameScene extends Phaser.Scene {
                             id: i,
                             links: [],
                             pushable: false,
-                            sprite: this.add.sprite(px, py, "tileset-fogo", variant - 1).setOrigin(1, 1).setScale(this.pixelmultiplier).setDepth(depth)
+                            sprite: this.add.sprite(px, py, "tileset-fogo", variant - 1).setOrigin(1, 1).setScale(this.pixelmultiplier)
                         };
                     }
 
@@ -5136,8 +5138,8 @@ export class GameScene extends Phaser.Scene {
                             id: i,
                             links: [],
                             pushable: false,
-                            sprite: this.add.sprite(px, py, "spritestall", 1).setOrigin(1, 1).setScale(this.pixelmultiplier).setDepth(2 * y),
-                            shadow: this.add.sprite(px - this.tilesize, py - this.tilesize, "wallshadow", 0).setOrigin(0, 0).setScale(this.pixelmultiplier).setDepth(1)
+                            sprite: this.add.sprite(px, py, "spritestall", 1).setOrigin(1, 1).setScale(this.pixelmultiplier),
+                            shadow: this.add.sprite(px - this.tilesize, py - this.tilesize, "wallshadow", 0).setOrigin(0, 0).setScale(this.pixelmultiplier)
                         };
                     }
 
@@ -5150,8 +5152,8 @@ export class GameScene extends Phaser.Scene {
                             id: i,
                             links: [],
                             pushable: false,
-                            sprite: this.add.sprite(px, py, "spritestall", 3).setOrigin(1, 1).setScale(this.pixelmultiplier).setDepth(2 * y),
-                            shadow: this.add.sprite(px - this.tilesize, py - this.tilesize, "wallshadow2", 0).setOrigin(0, 0).setScale(this.pixelmultiplier).setDepth(1)
+                            sprite: this.add.sprite(px, py, "spritestall", 3).setOrigin(1, 1).setScale(this.pixelmultiplier),
+                            shadow: this.add.sprite(px - this.tilesize, py - this.tilesize, "wallshadow2", 0).setOrigin(0, 0).setScale(this.pixelmultiplier)
                         };
                     }
                     break;
@@ -5201,19 +5203,19 @@ export class GameScene extends Phaser.Scene {
                         id: i,
                         links: [],
                         pushable: false,
-                        sprite: this.add.sprite(px, py, "spritestall", machineFrame).setOrigin(1, 1).setScale(this.pixelmultiplier).setDepth(2 * y)
+                        sprite: this.add.sprite(px, py, "spritestall", machineFrame).setOrigin(1, 1).setScale(this.pixelmultiplier)
                     };
 
                     if (variant === 33) {
-                        entity.shadow = this.add.sprite(px - this.tilesize, py - this.tilesize, "sewingshadow", 0).setOrigin(0, 0).setScale(this.pixelmultiplier).setDepth(1);
+                        entity.shadow = this.add.sprite(px - this.tilesize, py - this.tilesize, "sewingshadow", 0).setOrigin(0, 0).setScale(this.pixelmultiplier);
                     }
 
                     if (variant === 41) {
-                        entity.shadow = this.add.sprite(px - this.tilesize, py - this.tilesize, "boxshadow", 0).setOrigin(0, 0).setScale(this.pixelmultiplier).setDepth(1);
+                        entity.shadow = this.add.sprite(px - this.tilesize, py - this.tilesize, "boxshadow", 0).setOrigin(0, 0).setScale(this.pixelmultiplier);
                     }
 
                     if (variant === 46) {
-                        entity.shadow = this.add.sprite(px - this.tilesize, py - this.tilesize, "printershadow", 0).setOrigin(0, 0).setScale(this.pixelmultiplier).setDepth(1);
+                        entity.shadow = this.add.sprite(px - this.tilesize, py - this.tilesize, "printershadow", 0).setOrigin(0, 0).setScale(this.pixelmultiplier);
                     }
 
                     break;
@@ -5227,7 +5229,7 @@ export class GameScene extends Phaser.Scene {
                         id: i,
                         links: [],
                         pushable: false,
-                        sprite: this.add.sprite(px, py, "tileset-fogo", 69).setOrigin(1, 1).setScale(this.pixelmultiplier).setDepth(-0.5)
+                        sprite: this.add.sprite(px, py, "tileset-fogo", 69).setOrigin(1, 1).setScale(this.pixelmultiplier)
                     };
                     break;
                     
@@ -5244,7 +5246,6 @@ export class GameScene extends Phaser.Scene {
                     entity.portal = portal;
                 }
                 this.entities.push(entity);
-                if (entity.type === "goal" || entity.type === "raisedfloor")  {this.updateEntityDepth(entity); console.log("hi!");}
                 entity.initialDisplayOriginY = entity.sprite.displayOriginY;
             }
         }
@@ -5252,7 +5253,7 @@ export class GameScene extends Phaser.Scene {
         for (let y = 0; y < this.boardRows; y++) {
             for (let x = 0; x < this.boardColumns; x++) {
                 if (!this.pits.find(pit => (pit.x === x && pit.y === y))){
-                    this.add.sprite(this.offsetX + x * this.tilesize, this.offsetY + y * this.tilesize, "tileset-fogo", 14).setOrigin(1, 1).setScale(this.pixelmultiplier).setDepth(y - (1 * this.boardColumns) -0.1);
+                    this.add.sprite(this.offsetX + x * this.tilesize, this.offsetY + y * this.tilesize, "tileset-fogo", 14).setOrigin(1, 1).setScale(this.pixelmultiplier).setDepth(y - (1 * this.boardRows) -0.1);
                 }
             }
         }
@@ -5282,10 +5283,10 @@ export class GameScene extends Phaser.Scene {
                     entity.sprite.y - 8 * this.pixelmultiplier
                 );
                 if (entity.dir !== undefined) outline.setAngle(entity.dir * 90);
-                outline.setDepth(entity.sprite.depth + 1.01);
                 outline.setVisible(false);
                 entity.outline = outline;
             }
+            this.updateEntityDepth(entity);
         }
 
         for (let y = 0; y < this.boardRows; y++) { // add walls for pit edges
@@ -5299,7 +5300,7 @@ export class GameScene extends Phaser.Scene {
                             z: -1,
                             links: [],
                             pushable: false,
-                            sprite: this.add.sprite(x, y, "tileset-fogo", 71).setOrigin(1, 1).setScale(this.pixelmultiplier).setDepth(-0.5)
+                            sprite: this.add.sprite(x, y, "tileset-fogo", 71).setOrigin(1, 1).setScale(this.pixelmultiplier)
                         })
                     }
                     if (!this.pits.find(pit => pit.x === x && pit.y === y-1)) {
@@ -5310,7 +5311,7 @@ export class GameScene extends Phaser.Scene {
                             z: -1,
                             links: [],
                             pushable: false,
-                            sprite: this.add.sprite(x, y, "tileset-fogo", 71).setOrigin(1, 1).setScale(this.pixelmultiplier).setDepth(-0.5)
+                            sprite: this.add.sprite(x, y, "tileset-fogo", 71).setOrigin(1, 1).setScale(this.pixelmultiplier)
                         })
                     }
                     if (!this.pits.find(pit => pit.x === x+1 && pit.y === y)) {
@@ -5321,7 +5322,7 @@ export class GameScene extends Phaser.Scene {
                             z: -1,
                             links: [],
                             pushable: false,
-                            sprite: this.add.sprite(x, y, "tileset-fogo", 71).setOrigin(1, 1).setScale(this.pixelmultiplier).setDepth(-0.5)
+                            sprite: this.add.sprite(x, y, "tileset-fogo", 71).setOrigin(1, 1).setScale(this.pixelmultiplier)
                         })
                     }
                     if (!this.pits.find(pit => pit.x === x-1 && pit.y === y)) {
@@ -5332,7 +5333,7 @@ export class GameScene extends Phaser.Scene {
                             z: -1,
                             links: [],
                             pushable: false,
-                            sprite: this.add.sprite(x, y, "tileset-fogo", 71).setOrigin(1, 1).setScale(this.pixelmultiplier).setDepth(-0.5)
+                            sprite: this.add.sprite(x, y, "tileset-fogo", 71).setOrigin(1, 1).setScale(this.pixelmultiplier)
                         })
                     }
                 }
