@@ -1,8 +1,8 @@
 
 import Phaser from "phaser";
-import { COLORES, colorTexto as textoColor, oscurecerColor } from "./colores";
-import { spanish } from "./configs.ts";
-import { crearBoton } from "./niveles";
+import { COLORES, colorTexto as textoColor, oscurecerColor } from "../colores";
+import { spanish } from "../configs.ts";
+import { crearBoton } from "../niveles";
 
 export interface TutorialNivel {
     nivel: number;

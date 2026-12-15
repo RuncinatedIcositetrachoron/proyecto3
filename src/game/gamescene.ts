@@ -1,26 +1,26 @@
-import { COLORES, colorTexto as textoColor } from "./colores";
+import { COLORES, colorTexto as textoColor } from "../colores.ts";
 import Phaser from "phaser";
-import { spanish } from "./configs.ts";
-import { ajustes } from "./ajustes";
-import { cargarPortales, crearAnimacionesPortales, configurarPortal, esParedExteriorPortal, actualizarEstadoPortal } from "./portales";
+import { spanish } from "../configs.ts";
+import { ajustes } from "../ajustes.ts";
+import { cargarPortales, crearAnimacionesPortales, configurarPortal, esParedExteriorPortal, actualizarEstadoPortal } from "../portales.ts";
 
-import { obtenerNivel } from "./niveles";
-import { convertirNivel } from "./parser";
-import type { GameTypeLevel } from "./parser";
+import { obtenerNivel } from "../niveles.ts";
+import { convertirNivel } from "../parser.ts";
+import type { GameTypeLevel } from "../parser.ts";
 
-import { demo, completarNivelInvitado } from "./datosDemo";
+import { demo, completarNivelInvitado } from "../datosDemo.ts";
 import {
     completarNivelDescargadoBackend,
     completarNivelOriginalBackend,
     leerNivelesOriginalesBackend,
     leerNivelOriginalBackend
-} from "./api";
-import { apiAEditor } from "./parserApi";
-import { TransitionScene } from "./transitionScene.ts";
-import { fadeOutMusica, fadeInMusica } from "./music.ts";
+} from "../api.ts";
+import { apiAEditor } from "../parserApi.ts";
+import { TransitionScene } from "../transitionScene.ts";
+import { fadeOutMusica, fadeInMusica } from "../music.ts";
 
-import { crearUI } from "./gameUI";
-import type { GameUI, TutorialNivel } from "./gameUI";
+import { crearUI } from "./gameUI.ts";
+import type { GameUI, TutorialNivel } from "./gameUI.ts";
 
 
 interface Entity {

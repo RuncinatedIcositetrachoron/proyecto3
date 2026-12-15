@@ -3,7 +3,7 @@ import "./style.css";
 
 import { LoadingScene } from "./loadingscene";
 import { MenuScene } from "./menuscene";
-import { GameScene } from "./gamescene";
+import { GameScene } from "./game/gamescene";
 import { OptionsScene } from "./optionsscene";
 import { CreditsScene } from "./creditsscene";
 import { EditorScene } from "./editorscene";
