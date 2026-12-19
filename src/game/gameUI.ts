@@ -1,3 +1,8 @@
+/////////////////////////////////////////////////////////////////////////////////////////////
+// This file creates the top bar, tutorials, and pause menu                                //
+// Basically everything that goes around the gameplay but isn't directly part of it        //
+// So it doesn't need to import anything from gamescene, it just inherits a few parameters //
+/////////////////////////////////////////////////////////////////////////////////////////////
 
 import Phaser from "phaser";
 import { COLORES, colorTexto as textoColor, oscurecerColor } from "../colores";
@@ -10,6 +15,9 @@ export interface TutorialNivel {
     partes: string[][];
     movimientos: number;
 }
+
+
+// the info it gets from gamescene, the functions it needs to run, etc.
 
 interface GameUIOptions {
     textoOpciones: string[][];
@@ -635,6 +643,7 @@ export class GameUI {
     }
 }
 
+// this runs in gamescene and fetches all the necesary parameters as gameUIoptions
 export function crearUI(scene: Phaser.Scene, opciones: GameUIOptions): GameUI {
     const ui = new GameUI(scene, opciones);
     ui.crear();

@@ -2,7 +2,7 @@ import { COLORES, colorTexto as textoColor } from "../colores.ts";
 import Phaser from "phaser";
 import { spanish } from "../configs.ts";
 import { ajustes } from "../ajustes.ts";
-import { cargarPortales, crearAnimacionesPortales, configurarPortal, esParedExteriorPortal, actualizarEstadoPortal } from "../portales.ts";
+import { configurarPortal, esParedExteriorPortal, actualizarEstadoPortal } from "../portales.ts";
 
 import { obtenerNivel } from "../niveles.ts";
 import { convertirNivel } from "../parser.ts";
@@ -21,6 +21,7 @@ import { fadeOutMusica, fadeInMusica } from "../music.ts";
 
 import { crearUI } from "./gameUI.ts";
 import type { GameUI, TutorialNivel } from "./gameUI.ts";
+import { GamePrepare } from "./gamePrepare.ts";
 
 
 interface Entity {
@@ -93,27 +94,6 @@ interface LogicState { // serves to save a snapshot of the logic state of the ga
 /////////////////////
 
 export class GameScene extends Phaser.Scene {
-    textoOpciones: string[][] = [
-        ["Untitled Level", "Nivel sin título"],
-        ["Level ", "Nivel "],
-        ["Test Mode", "Modo de prueba"],
-        ["No active session.", "No hay una sesión activa."],
-        ["Level completed, but your progress could not be saved:\n\n", "Nivel completado, pero no se pudo guardar tu progreso:\n\n"],
-        ["Undo", "Deshacer"],
-        ["Reset", "Reiniciar"],
-        ["Pause", "Pausa"],
-        ["Continue", "Continuar"],
-        ["YOU DIED", "MORISTE"],
-        ["Press", "Presioná"],
-        ["to undo", "para deshacer"],
-        ["or", "o"],
-        ["to restart", "para reiniciar"],
-        ["PAUSED", "PAUSA"],
-        ["COMMUNITY LEVEL", "NIVEL DE LA COMUNIDAD"],
-        ["Exit", "Salir"],
-        ["Loading level...", "Cargando nivel..."],
-        ["Could not load the official level:\n\n", "No se pudo cargar el nivel oficial:\n\n"]
-    ];
 
     private get volumenEfectos(): number {
         return 1.6 * ajustes.efectos;
@@ -121,176 +101,7 @@ export class GameScene extends Phaser.Scene {
     private sonidosPreparados = false;
     private reflejosSonido: string[] = [];
     private movimientoConPortal = false;
-    private sonidos = [
-        // 1. WALKING:
-        {
-            nombre: "paso1",
-            archivo: "lindsey_sfx/step01.wav",
-            volumen: 0.3,
-            espera: 70,
-            ultimo: -1000
-        },
-        {
-            nombre: "paso2",
-            archivo: "lindsey_sfx/step02.wav",
-            volumen: 0.3,
-            espera: 70,
-            ultimo: -1000
-        },
-        {
-            nombre: "paso3",
-            archivo: "lindsey_sfx/step03.wav",
-            volumen: 0.3,
-            espera: 70,
-            ultimo: -1000
-        },
-        {
-            nombre: "paso4",
-            archivo: "lindsey_sfx/step04.wav",
-            volumen: 0.3,
-            espera: 70,
-            ultimo: -1000
-        },
-        {
-            nombre: "paso5",
-            archivo: "lindsey_sfx/step05.wav",
-            volumen: 0.3,
-            espera: 70,
-            ultimo: -1000
-        },
-        {
-            nombre: "paso6",
-            archivo: "lindsey_sfx/step06.wav",
-            volumen: 0.3,
-            espera: 70,
-            ultimo: -1000
-        },
-        // 2. PUSHING
-        {
-            nombre: "empujar",
-            archivo: "lindsey_sfx/pushpickup.wav",
-            volumen: 0.45,
-            espera: 10,
-            ultimo: -1000
-        },
-        // 3. TRANSITION
-        {
-            nombre: "entrar",
-            archivo: "lindsey_sfx/exitdoor.wav",
-            volumen: 0.18,
-            espera: 0,
-            ultimo: -1000
-        },
-        // 3.1. TRANSITION
-        {
-            nombre: "salir",
-            archivo: "lindsey_sfx/enterdoor.wav",
-            volumen: 0.18,
-            espera: 0,
-            ultimo: -1000
-        },
-        // 4. DEATH
-        {
-            nombre: "morir",
-            archivo: "lindsey_sfx/lindseydying.wav",
-            volumen: 0.2,
-            espera: 150,
-            ultimo: -1000
-        },
-        // 4.1. DEAD
-        {
-            nombre: "muerta",
-            archivo: "lindsey_sfx/lindseydead.wav",
-            volumen: 0.01,
-            espera: 150,
-            ultimo: -1000
-        },
-        // 5. RECEIVER ACTIVATION
-        {
-            nombre: "receptor",
-            archivo: "",
-            volumen: 0.45,
-            espera: 80,
-            ultimo: -1000
-        },
-        // 6. PORTAL
-        {
-            nombre: "portal",
-            archivo: "",
-            volumen: 0.35,
-            espera: 100,
-            ultimo: -1000
-        },
-        // 7. DOOR OPENING
-        {
-            nombre: "puerta",
-            archivo: "lindsey_sfx/unlockdoor.wav",
-            volumen: 0.4,
-            espera: 100,
-            ultimo: -1000
-        },
-        // 7b. DOOR CLOSING
-        {
-            nombre: "puertaCerrar",
-            archivo: "lindsey_sfx/roodkcolnu.wav",
-            volumen: 0.3,
-            espera: 100,
-            ultimo: -1000
-        },
-        // 9a. UI HOVER
-        {
-            nombre: "hover",
-            archivo: "",
-            volumen: 0.12,
-            espera: 60,
-            ultimo: -1000
-        },
-        // 9b. UI CLICK
-        {
-            nombre: "click",
-            archivo: "",
-            volumen: 0.12,
-            espera: 70,
-            ultimo: -1000
-        },
-        {
-            nombre: "undo",
-            archivo: "lindsey_sfx/undo.wav",
-            volumen: 0.3,
-            espera: 50,
-            ultimo: -1000
-        },
-        {
-            nombre: "placaPisar",
-            archivo: "pressureplatepress.wav",
-            volumen: 0.3,
-            espera: 45,
-            ultimo: -1000
-        },
-        {
-            nombre: "placaSoltar",
-            archivo: "pressureplaterelease.wav",
-            volumen: 0.3,
-            espera: 45,
-            ultimo: -1000
-        },
-        // 10. PARADOX EXPLOSION
-        {
-            nombre: "paradoxexplosion",
-            archivo: "lindsey_sfx/paradoxexplosion.wav",
-            volumen: 0.5,
-            espera: 70,
-            ultimo: -1000
-        },
-        // 11. UNDO
-        {
-            nombre: "undo",
-            archivo: "lindsey_sfx/undo.wav",
-            volumen: 0.5,
-            espera: 70,
-            ultimo: -1000
-        }
-    ];
+    
     private deadSound: Phaser.Sound.BaseSound | undefined;
     private pushSound: any;
     private entrySound: Phaser.Sound.BaseSound | undefined;
@@ -367,9 +178,6 @@ export class GameScene extends Phaser.Scene {
         this.sonidosPreparados = false;
         this.reflejosSonido = [];
         this.movimientoConPortal = false;
-        for (let i = 0; i < this.sonidos.length; i++) {
-            this.sonidos[i].ultimo = -1000;
-        }
         this.nivelDescargado = null;
         this.saliendoDelNivel = false;
         this.testeando = false;
@@ -485,6 +293,7 @@ export class GameScene extends Phaser.Scene {
     private offsetX = 0;
     private offsetY = 0;
     private ui!: GameUI;
+    private preparation!: GamePrepare;
     private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
     private nivelDescargado: any = null;
     private saliendoDelNivel = false;
@@ -534,7 +343,7 @@ export class GameScene extends Phaser.Scene {
         // 2. send necessary functions and data to gameUI.ts
 
         this.ui = crearUI(this, {
-            textoOpciones: this.textoOpciones,
+            textoOpciones: this.preparation.textoOpciones,
 
             obtenerNombreNivel: () => this.obtenerNombreNivel(),
             obtenerEtiquetaNivel: () => this.obtenerEtiquetaNivel(),
@@ -555,17 +364,10 @@ export class GameScene extends Phaser.Scene {
         });
     }
 
-    private cargarSonidos() {
-        for (let i = 0; i < this.sonidos.length; i++) {
-            const sonido = this.sonidos[i];
-            const clave = "game-" + sonido.nombre;
-            if (sonido.archivo !== "" && !this.cache.audio.exists(clave)) {
-                this.load.audio(clave, "assets/sound/" + sonido.archivo);
-            }
-        }
-    }
-
     private reproducirSonido(nombre: string) {
+        if (this.cargandoNivel || this.volumenEfectos <= 0 || this.sound.locked) {
+            return;
+        }
         if (nombre === "paso") {
             const chance = Math.floor(Math.random() * 6);
             switch (chance) {
@@ -577,11 +379,8 @@ export class GameScene extends Phaser.Scene {
                 case 5: nombre = "paso6"; break;
             }
         }
-        if (this.cargandoNivel || this.volumenEfectos <= 0 || this.sound.locked) {
-            return;
-        }
-        for (let i = 0; i < this.sonidos.length; i++) {
-            const sonido = this.sonidos[i];
+        for (let i = 0; i < this.preparation.sonidos.length; i++) {
+            const sonido = this.preparation.sonidos[i];
             if (sonido.nombre !== nombre) {
                 continue;
             }
@@ -728,12 +527,12 @@ export class GameScene extends Phaser.Scene {
             }
         }
         if (this.modoTest) {
-            return this.textoOpciones[0][spanish];
+            return this.preparation.textoOpciones[0][spanish];
         }
         if (this.nombreNivelOficial !== "") {
             return this.nombreNivelOficial;
         }
-        return this.textoOpciones[1][spanish] + this.levelNumber;
+        return this.preparation.textoOpciones[1][spanish] + this.levelNumber;
     }
 
     private obtenerEtiquetaNivel() {
@@ -741,10 +540,10 @@ export class GameScene extends Phaser.Scene {
         let color = textoColor(COLORES.verde);
 
         if (this.modoTest || this.testeando || (this.nivelId !== "" && this.nivelDescargado === null)) {
-            texto = this.textoOpciones[2][spanish];
+            texto = this.preparation.textoOpciones[2][spanish];
             color = textoColor(COLORES.amarillo);
         } else if (this.community === false) {
-            texto = this.textoOpciones[1][spanish] + this.levelNumber;
+            texto = this.preparation.textoOpciones[1][spanish] + this.levelNumber;
         }
 
         return { texto: texto, color: color };
@@ -759,7 +558,7 @@ export class GameScene extends Phaser.Scene {
             const usuario = demo.usuarioActual;
 
             if (usuario === null || usuario === undefined) {
-                throw new Error(this.textoOpciones[3][spanish]);
+                throw new Error(this.preparation.textoOpciones[3][spanish]);
             }
 
             await completarNivelDescargadoBackend(
@@ -780,7 +579,7 @@ export class GameScene extends Phaser.Scene {
             }
         } catch (error: any) {
             window.alert(
-                this.textoOpciones[4][spanish] +
+                this.preparation.textoOpciones[4][spanish] +
                 String(error)
             );
         }
@@ -3470,96 +3269,11 @@ export class GameScene extends Phaser.Scene {
     ////////////////////
 
     preload() {
-        this.load.spritesheet("lindsey", "assets/lindsey.walking.anim.sheet.png", {
-            frameWidth: 16,
-            frameHeight: 28,
-        });
-        this.load.spritesheet("lindseypush1", "assets/lindsey.pushing1.anim.png", {
-            frameWidth: 18,
-            frameHeight: 28,
-        });
-        this.load.spritesheet("lindseypush2", "assets/lindsey.pushing2.anim.png", {
-            frameWidth: 18,
-            frameHeight: 28,
-        });
-        this.load.spritesheet("lindseydie", "assets/lindsey.dying.png", {
-            frameWidth: 18,
-            frameHeight: 35,
-        });
-        this.load.spritesheet("lindseydied", "assets/lindsey.dead.png", {
-            frameWidth: 18,
-            frameHeight: 42,
-        });
-        this.load.spritesheet("lindseyi", "assets/lindsey.idle-sheet.png", {
-            frameWidth: 16,
-            frameHeight: 28,
-        });
-        this.load.spritesheet("spritestall", "assets/boxes&walls.png", {
-            frameWidth: 16,
-            frameHeight: 28,
-        });
-        this.load.spritesheet("newbox", "assets/newbox.png", {
-            frameWidth: 16,
-            frameHeight: 24,
-        })
-        this.load.spritesheet("printershadow", "assets/printershadow.png", {
-            frameWidth: 36,
-            frameHeight: 56,
-        });
-        this.load.spritesheet("boxshadow", "assets/crateshadow.png", {
-            frameWidth: 20,
-            frameHeight: 23,
-        });
-        this.load.spritesheet("wallshadow", "assets/wallshadow.png", {
-            frameWidth: 20,
-            frameHeight: 24,
-        });
-        this.load.spritesheet("wallshadow2", "assets/wallshadow2.png", {
-            frameWidth: 20,
-            frameHeight: 24,
-        });
-        this.load.spritesheet("sewingshadow", "assets/sewingshadow.png", {
-            frameWidth: 33,
-            frameHeight: 18,
-        });
-        this.load.image("dario", "assets/dariojumpscare.jpg");
-        this.load.image("white", "assets/white.jpg");
-        cargarPortales(this);
-        this.load.image("laserOutlineSender", "assets/laser.outline(sender).png");
-        this.load.image("laserOutlineReceiver", "assets/laser.outline(reciever).png");
-        this.load.spritesheet("laserBody", "assets/laser.body.spritesheet.png", {
-            frameWidth: 16,
-            frameHeight: 16,
-        });
-        this.load.spritesheet("lasertails", "assets/laser.tail.sprsheet.png", {
-            frameWidth: 16,
-            frameHeight: 16,
-        });
-        this.load.spritesheet("laserheads", "assets/laser.head.anim.png", {
-            frameWidth: 16,
-            frameHeight: 16,
-        });
-        this.load.spritesheet("laserTurn", "assets/laser.turn.spritesheet.png", {
-            frameWidth: 16,
-            frameHeight: 16,
-        });
-        this.load.spritesheet("tileset-fogo", "./tileset.png", {
-            frameWidth: 16,
-            frameHeight: 16,
-        });
-        this.load.spritesheet("dark", "assets/dark.spr.png", {
-            frameWidth: 16,
-            frameHeight: 28,
-        });
-        this.load.spritesheet("door", "assets/door.anim1.png", {
-            frameWidth: 16,
-            frameHeight: 32,
-        });
-        this.cargarSonidos();
+        this.preparation = new GamePrepare(this);
+        this.preparation.prepare();
     }
 
     async create() {
-        crearAnimacionesPortales(this);
 
         this.cargandoNivel = true;
         const cargaActual = ++this.numeroCarga;
@@ -3578,8 +3292,8 @@ export class GameScene extends Phaser.Scene {
                 this.entrySound = undefined;
             }
             this.pushsoundFade = undefined;
-            for (let i = 0; i < this.sonidos.length; i++) {
-                this.sound.removeByKey("game-" + this.sonidos[i].nombre);
+            for (let i = 0; i < this.preparation.sonidos.length; i++) {
+                this.sound.removeByKey("game-" + this.preparation.sonidos[i].nombre);
             }
         });
 
@@ -4342,7 +4056,7 @@ export class GameScene extends Phaser.Scene {
             const textoCarga = this.add.text(
                 this.scale.width / 2,
                 this.scale.height / 2,
-                this.textoOpciones[17][spanish],
+                this.preparation.textoOpciones[17][spanish],
                 { padding: { top: 6, bottom: 6 }, fontFamily: "Fuente", fontSize: "20px", color: textoColor(COLORES.blanco) }
             ).setOrigin(0.5);
             try {
@@ -4366,7 +4080,7 @@ export class GameScene extends Phaser.Scene {
                 if (cargaActual !== this.numeroCarga) {
                     return;
                 }
-                window.alert(this.textoOpciones[18][spanish] + String(error));
+                window.alert(this.preparation.textoOpciones[18][spanish] + String(error));
                 this.volver();
                 return;
             }

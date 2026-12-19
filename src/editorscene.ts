@@ -1,11 +1,12 @@
 import { COLORES, colorTexto, oscurecerColor } from "./colores";
 import Phaser from "phaser";
 import { spanish } from "./configs";
-import { cargarPortales, crearAnimacionesPortales, configurarPortal, direccionPortalEditor, esParedExteriorPortal } from "./portales";
+import { configurarPortal, direccionPortalEditor, esParedExteriorPortal } from "./portales";
 import { obtenerNivel, actualizarNivel, crearBoton } from "./niveles";
 import { convertirNivel } from "./parser";
 import { mostrarConfirmacion } from "./popup";
 import { TransitionScene } from "./transitionScene";
+import { GamePrepare } from "./game/gamePrepare.ts";
 
 interface EstadoEditor {
   tablero: number[][];
@@ -348,8 +349,11 @@ export class EditorScene extends Phaser.Scene {
 
   private herramienta: number = 1;
 
+  private preparation!: GamePrepare;
+
   preload(): void {
-    cargarPortales(this);
+    this.preparation = new GamePrepare(this);
+    this.preparation.prepareEditor();
     this.load.spritesheet("iconosTransformacion", "./assets/iconos-transformacion.png", { frameWidth: 20, frameHeight: 20 });
     this.load.spritesheet("editorTiles", "./tileset.png", {
       frameWidth: this.tileGraphicSize,
@@ -358,7 +362,6 @@ export class EditorScene extends Phaser.Scene {
   }
 
   create(): void {
-    crearAnimacionesPortales(this);
     this.textures.get("iconosTransformacion").setFilter(Phaser.Textures.FilterMode.NEAREST);
     this.cameras.main.setBackgroundColor(colorTexto(COLORES.fondo));
     this.columns = 17;
