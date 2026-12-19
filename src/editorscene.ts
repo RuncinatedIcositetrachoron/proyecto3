@@ -1642,7 +1642,7 @@ export class EditorScene extends Phaser.Scene {
         const objeto = this.objetoDeTileCodificado(rotacion.tablero[y][x]);
         const portal = rotacion.portales[y][x];
         if (fila === 0 && (this.obtenerRelieve(objeto) !== -1 ||
-            (this.obtenerRelieve(portal) !== -1 && !esParedExteriorPortal(objeto)))) {
+          (this.obtenerRelieve(portal) !== -1 && !esParedExteriorPortal(objeto)))) {
           return false;
         }
         if (objeto === this.tileBandera && (fila !== 1 || columna <= 0 || columna >= this.columns - 1)) {
@@ -1732,9 +1732,9 @@ export class EditorScene extends Phaser.Scene {
 
   private obtenerRotacionSeleccion(transformacion: TransformacionSeleccion = "horario"): RotacionSeleccion | null {
     if ((!this.haySeleccion && !this.arrastrandoSeleccion) || this.seleccionando ||
-        this.posibleArrastreSeleccion || this.bloquearMouseHastaSoltar ||
-        this.herramienta !== this.selectTool || !this.seleccionCompleta() ||
-        (this.arrastrandoSeleccion && (this.mouseX === -1 || this.mouseY === -1))) {
+      this.posibleArrastreSeleccion || this.bloquearMouseHastaSoltar ||
+      this.herramienta !== this.selectTool || !this.seleccionCompleta() ||
+      (this.arrastrandoSeleccion && (this.mouseX === -1 || this.mouseY === -1))) {
       return null;
     }
     const contenido = this.arrastrandoSeleccion ? this.seleccionCopiada : this.obtenerContenidoSeleccion();
@@ -3293,7 +3293,7 @@ export class EditorScene extends Phaser.Scene {
     if (pareja) {
       for (const otro of this.links) {
         if ((otro[0] === placaX && otro[1] === placaY && otro[2] === pareja[0] && otro[3] === pareja[1]) ||
-            (otro[2] === placaX && otro[3] === placaY && otro[0] === pareja[0] && otro[1] === pareja[1])) {
+          (otro[2] === placaX && otro[3] === placaY && otro[0] === pareja[0] && otro[1] === pareja[1])) {
           otro[4] = nuevoValor;
         }
       }
@@ -3703,7 +3703,7 @@ export class EditorScene extends Phaser.Scene {
     const placa = this.capaPlacas.getTileAt(columna, fila);
     return placa !== null && placa.index === this.tilePlaca;
   }
-  
+
   private hayReceptorEn(columna: number, fila: number): boolean {
     if (
       columna < 0 || fila < 0 ||
@@ -3712,7 +3712,7 @@ export class EditorScene extends Phaser.Scene {
       return false;
     }
     const tile = this.tablero.getTileAt(columna, fila);
-    return tile!== null && tile.index >= 27 && tile.index <= 30;
+    return tile !== null && tile.index >= 27 && tile.index <= 30;
   }
 
   private hayEmisorEn(columna: number, fila: number): boolean {
@@ -3728,10 +3728,10 @@ export class EditorScene extends Phaser.Scene {
 
   private hayActivadorEn(x: number, y: number): boolean {
     return (
-        this.hayPlacaEn(x, y) ||
-        this.hayReceptorEn(x, y)
+      this.hayPlacaEn(x, y) ||
+      this.hayReceptorEn(x, y)
     );
-}
+  }
 
   private esParDePortales(link: number[]): boolean {
     return link.length >= 4 &&
@@ -4163,7 +4163,7 @@ export class EditorScene extends Phaser.Scene {
         continue;
       }
       if (pares.some(par => (par[0] === link[0] && par[1] === link[1]) || (par[2] === link[0] && par[3] === link[1]) ||
-          (par[0] === link[2] && par[1] === link[3]) || (par[2] === link[2] && par[3] === link[3]))) {
+        (par[0] === link[2] && par[1] === link[3]) || (par[2] === link[2] && par[3] === link[3]))) {
         continue;
       }
       pares.push([link[0], link[1], link[2], link[3], 0]);
