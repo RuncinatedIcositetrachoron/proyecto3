@@ -18,10 +18,12 @@ import {
 import { apiAEditor } from "../parserApi.ts";
 import { TransitionScene } from "../transitionScene.ts";
 import { fadeOutMusica, fadeInMusica } from "../music.ts";
+
 import { crearUI } from "./gameUI.ts";
 import type { GameUI, TutorialNivel } from "./gameUI.ts";
 import { GamePrepare } from "./gamePrepare.ts";
 import { GameObjectCreate } from "./gameObjectCreate.ts";
+import { GameInputs } from "./gameInputs.ts";
 
 
 export interface Entity {
@@ -101,7 +103,7 @@ export class GameScene extends Phaser.Scene {
     private sonidosPreparados = false;
     private reflejosSonido: string[] = [];
     private movimientoConPortal = false;
-    
+
     private deadSound: Phaser.Sound.BaseSound | undefined;
     private pushSound: any;
     private entrySound: Phaser.Sound.BaseSound | undefined;
@@ -169,10 +171,6 @@ export class GameScene extends Phaser.Scene {
             movimientos: 8
         }
     ];
-    private izquierdaPresionada = false;
-    private derechaPresionada = false;
-    private arribaPresionada = false;
-    private abajoPresionada = false;
 
     init(data: any) {
         this.sonidosPreparados = false;
@@ -193,10 +191,6 @@ export class GameScene extends Phaser.Scene {
         this.victoriaDescargadaEnCurso = false;
         this.movimientosAyuda = 0;
         this.tutorialActual = null;
-        this.izquierdaPresionada = false;
-        this.derechaPresionada = false;
-        this.arribaPresionada = false;
-        this.abajoPresionada = false;
 
         if (data && typeof data.idGlobal === "number") {
             this.idGlobalDescargado = data.idGlobal;
@@ -261,10 +255,8 @@ export class GameScene extends Phaser.Scene {
     private currentMoveDirection: string = "";
     private playerMoving = false;
     private inputBuffer: string = "";
-    private holdBufferOpen: Boolean = false;
     private playerTween: Phaser.Tweens.Tween | undefined;
     private pushTweens: Phaser.Tweens.Tween[] = [];
-    private playerVertical: Boolean = true;
     private portalTweens: Phaser.Tweens.Tween[] = [];
     private shadowTweens: Phaser.Tweens.Tween[] = [];
     private playerPortalMask: any;
@@ -275,14 +267,6 @@ export class GameScene extends Phaser.Scene {
     private maskFilter2: any;
     private maskFilter3: any;
     private dead: boolean = false;
-    private qKey!: Phaser.Input.Keyboard.Key;
-    private rKey!: Phaser.Input.Keyboard.Key;
-    private zKey!: Phaser.Input.Keyboard.Key;
-    private escKey!: Phaser.Input.Keyboard.Key;
-    private wKey!: Phaser.Input.Keyboard.Key;
-    private aKey!: Phaser.Input.Keyboard.Key;
-    private sKey!: Phaser.Input.Keyboard.Key;
-    private dKey!: Phaser.Input.Keyboard.Key;
     private entities: Entity[] = [];
     private pits: Pit[] = [];
     private lasers: LaserVisual[] = [];
@@ -291,6 +275,7 @@ export class GameScene extends Phaser.Scene {
     private ui!: GameUI;
     private preparation!: GamePrepare;
     private creation!: GameObjectCreate;
+    private inputs!: GameInputs;
     private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
     private nivelDescargado: any = null;
     private saliendoDelNivel = false;
@@ -304,11 +289,6 @@ export class GameScene extends Phaser.Scene {
     private nivelTest: GameTypeLevel = [];
     private nivelId = "";
     private testeando = false;
-
-    ////////////////////////
-    //BRUNO COSAS DEL MENU//
-    ////////////////////////
-
 
     private doUI() {
 
@@ -620,7 +600,6 @@ export class GameScene extends Phaser.Scene {
         this.menuup = 0;
         this.playerMoving = false;
         this.inputBuffer = "";
-        this.holdBufferOpen = false;
         const transition = this.scene.get("transition") as TransitionScene;
         transition.changeScene(this.sys.settings.key, this.escenaAnterior);
     }
@@ -746,7 +725,6 @@ export class GameScene extends Phaser.Scene {
         if (this.menuup == 2) {
             this.menuup = 0;
             this.inputBuffer = "";
-            this.holdBufferOpen = false;
             this.tweens.killTweensOf(this.ui.pantallaMuerte);
             this.ui.pantallaMuerte.setVisible(false).setAlpha(0);
             this.ui.ayudaMovimiento.setVisible(
@@ -841,6 +819,11 @@ export class GameScene extends Phaser.Scene {
 
     private findNonPair(link: number[]): Entity | undefined { //for portals with activators, finds linked activator.
         return this.entities.find(entity => entity.portal === undefined && entity.id === link[0]);
+    }
+
+    private toggleMovenumber() {
+        if (this.movenumber) this.movenumber = false
+        else this.movenumber = true;
     }
 
     //LOGIC STUFF
@@ -2285,7 +2268,6 @@ export class GameScene extends Phaser.Scene {
             if (this.lindseyDeath()) {
                 this.menuup = 2;
                 this.inputBuffer = "";
-                this.holdBufferOpen = false;
                 this.ui.ayudaMovimiento.setVisible(false);
                 this.dead = true;
                 this.time.delayedCall(40, () => {
@@ -2397,7 +2379,6 @@ export class GameScene extends Phaser.Scene {
     private pushwall(player: Entity, facing: number): boolean {
         player.dir = facing;
         this.playerMoving = true;
-        this.holdBufferOpen = false;
         this.inputBuffer = "";
         this.stopPushSound();
 
@@ -2410,7 +2391,6 @@ export class GameScene extends Phaser.Scene {
             player.sprite.setTexture("lindseyi", facing);
             player.sprite.play("lindseyi" + facing);
             this.playerMoving = false;
-            this.holdBufferOpen = false;
         }
         );
         return false;
@@ -2892,7 +2872,6 @@ export class GameScene extends Phaser.Scene {
         this.shadowTweens = [];
 
         this.playerMoving = false;
-        this.holdBufferOpen = false;
         this.inputBuffer = "";
 
         this.dead = false;
@@ -2947,7 +2926,6 @@ export class GameScene extends Phaser.Scene {
         else this.stopPushSound();
 
         this.playerMoving = true;
-        this.holdBufferOpen = false;
         player.sprite.stop();
         player.sprite.setTexture("lindseyi", facing);
         player.sprite.play(animation);
@@ -2959,12 +2937,6 @@ export class GameScene extends Phaser.Scene {
         this.time.delayedCall(90, () => {
             if (this.coyoteId === esteCoyote) {
                 this.coyotewindow = false;
-            }
-        });
-
-        this.time.delayedCall(200, () => {
-            if (this.playerMoving) {
-                this.holdBufferOpen = true;
             }
         });
 
@@ -3072,7 +3044,6 @@ export class GameScene extends Phaser.Scene {
 
                 this.tempstorage3 = undefined;
                 this.playerMoving = false;
-                this.holdBufferOpen = false;
                 this.playerTween = undefined;
                 if (this.pushing && this.inputBuffer === "") {
                     this.stopPushSound();
@@ -3272,9 +3243,7 @@ export class GameScene extends Phaser.Scene {
         this.menuup = 0;
         this.playerMoving = false;
         this.inputBuffer = "";
-        this.holdBufferOpen = false;
         this.movenumber = false;
-        this.playerVertical = true;
         this.playerTween = undefined;
         this.pushTweens = [];
         this.portalTweens = [];
@@ -3294,23 +3263,25 @@ export class GameScene extends Phaser.Scene {
         this.finishinglevel = false;
         this.dead = false;
 
-        this.qKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.Q);
-        this.rKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.R);
-        this.zKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.Z);
-        this.escKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.ESC);
-        this.wKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.W);
-        this.aKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.A);
-        this.sKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.S);
-        this.dKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.D);
-
-        this.cursors = this.input.keyboard!.createCursorKeys();
-
         if (this.cache.audio.exists("game-entrar")) {
             this.entrySound = this.sound.add("game-entrar", {
                 volume: 0.4 * this.volumenEfectos,
                 loop: false
             });
         }
+
+        this.inputs = new GameInputs(
+            this,
+            direction => this.doMovement(direction),
+            () => this.undoMove(),
+            () => this.reiniciarNivel(),
+            () => this.abrirMenuPausa(),
+            () => this.cerrarMenuPausa(),
+            direction => this.changeCoyoteDir(direction),
+            () => this.toggleMovenumber(),
+            () => this.playerMoving,
+            () => this.menuup
+        );
 
         // Find level based off of id if not in test mode
 
@@ -3372,8 +3343,7 @@ export class GameScene extends Phaser.Scene {
 
         for (const entity of this.entities) {
             this.actualizarPortal(entity);
-            this.dropGrav(entity.id);
-            this.updateEntityDepth(entity);
+            if (entity.id) this.dropGrav(entity.id);
         }
 
         this.laserFunction();
@@ -3401,8 +3371,6 @@ export class GameScene extends Phaser.Scene {
         this.animateEntrance();
         if (this.lindseyDeath()) {
             this.menuup = 2;
-            this.inputBuffer = "";
-            this.holdBufferOpen = false;
             this.ui.ayudaMovimiento.setVisible(false);
             this.dead = true;
             this.time.delayedCall(40, () => {
@@ -3432,7 +3400,6 @@ export class GameScene extends Phaser.Scene {
             player.dir = 3;
             this.history.push({ entities: this.entities.map(entity => ({ type: entity.type, x: entity.x, y: entity.y, z: entity.z, dir: entity.dir, portal: entity.portal })) });
             movimientoRealizado = this.updatePosition(-1, 0, 1);
-            this.playerVertical = false;
         }
 
         if (direction === "right") {
@@ -3443,7 +3410,6 @@ export class GameScene extends Phaser.Scene {
             player.dir = 1;
             this.history.push({ entities: this.entities.map(entity => ({ type: entity.type, x: entity.x, y: entity.y, z: entity.z, dir: entity.dir, portal: entity.portal })) });
             movimientoRealizado = this.updatePosition(1, 0, 3);
-            this.playerVertical = false;
         }
 
         if (direction === "up") {
@@ -3454,7 +3420,6 @@ export class GameScene extends Phaser.Scene {
             player.dir = 0;
             this.history.push({ entities: this.entities.map(entity => ({ type: entity.type, x: entity.x, y: entity.y, z: entity.z, dir: entity.dir, portal: entity.portal })) });
             movimientoRealizado = this.updatePosition(0, -1, 2);
-            this.playerVertical = true;
         }
 
         if (direction === "down") {
@@ -3465,7 +3430,6 @@ export class GameScene extends Phaser.Scene {
             player.dir = 2;
             this.history.push({ entities: this.entities.map(entity => ({ type: entity.type, x: entity.x, y: entity.y, z: entity.z, dir: entity.dir, portal: entity.portal })) });
             movimientoRealizado = this.updatePosition(0, 1, 0);
-            this.playerVertical = true;
         }
         if (movimientoRealizado) {
             this.reproducirSonido("paso");
@@ -3513,181 +3477,8 @@ export class GameScene extends Phaser.Scene {
     }
 
     update() {
-        if (this.saliendoDelNivel || this.cargandoNivel || !this.cursors) {
-            return;
-        }
+        if (this.saliendoDelNivel || this.cargandoNivel || !this.cursors) return;
         this.actualizarLaserOutlines();
-        const flechaIzquierda = Phaser.Input.Keyboard.JustDown(this.cursors.left!);
-        const flechaDerecha = Phaser.Input.Keyboard.JustDown(this.cursors.right!);
-        const flechaArriba = Phaser.Input.Keyboard.JustDown(this.cursors.up!);
-        const flechaAbajo = Phaser.Input.Keyboard.JustDown(this.cursors.down!);
-        const teclaA = Phaser.Input.Keyboard.JustDown(this.aKey);
-        const teclaD = Phaser.Input.Keyboard.JustDown(this.dKey);
-        const teclaW = Phaser.Input.Keyboard.JustDown(this.wKey);
-        const teclaS = Phaser.Input.Keyboard.JustDown(this.sKey);
-        const izquierdaSostenida = this.cursors.left!.isDown || this.aKey.isDown;
-        const derechaSostenida = this.cursors.right!.isDown || this.dKey.isDown;
-        const arribaSostenida = this.cursors.up!.isDown || this.wKey.isDown;
-        const abajoSostenida = this.cursors.down!.isDown || this.sKey.isDown;
-
-        const izquierda = (flechaIzquierda || teclaA) && !this.izquierdaPresionada;
-        const derecha = (flechaDerecha || teclaD) && !this.derechaPresionada;
-        const arriba = (flechaArriba || teclaW) && !this.arribaPresionada;
-        const abajo = (flechaAbajo || teclaS) && !this.abajoPresionada;
-
-        this.izquierdaPresionada = izquierdaSostenida;
-        this.derechaPresionada = derechaSostenida;
-        this.arribaPresionada = arribaSostenida;
-        this.abajoPresionada = abajoSostenida;
-
-        if (Phaser.Input.Keyboard.JustDown(this.escKey)) {
-            if (this.menuup == 0) {
-                this.abrirMenuPausa();
-            } else if (this.menuup == 1) {
-                this.cerrarMenuPausa();
-            }
-            return;
-        }
-
-        if (this.menuup == 1) {
-            return;
-        }
-
-        if (this.playerMoving) {
-            let nuevaDireccion = "";
-            if (izquierda) {
-                nuevaDireccion = "left";
-            }
-            else if (derecha) {
-                nuevaDireccion = "right";
-            }
-            else if (arriba) {
-                nuevaDireccion = "up";
-            }
-            else if (abajo) {
-                nuevaDireccion = "down";
-            }
-            if (nuevaDireccion !== "") {
-                if (this.changeCoyoteDir(nuevaDireccion)) {
-                    return;
-                }
-            }
-            if (this.menuup === 0) {
-                const player = this.entities.find(entity => entity.type === "player");
-
-                if (izquierda) {
-                    if (this.movenumber) this.movenumber = false
-                    else this.movenumber = true;
-                    this.inputBuffer = "left";
-                    if (!player) return;
-                    if (player.dir === -1 && this.playerVertical === false && this.pushTweens.length === 0) this.playerTween?.setTimeScale(50);
-                }
-
-                else if (derecha) {
-                    if (this.movenumber) this.movenumber = false
-                    else this.movenumber = true;
-                    this.inputBuffer = "right";
-                    if (!player) return;
-                    if (player.dir === 1 && this.playerVertical === false && this.pushTweens.length === 0) this.playerTween?.setTimeScale(50);
-                }
-
-                else if (arriba) {
-                    if (this.movenumber) this.movenumber = false
-                    else this.movenumber = true;
-                    this.inputBuffer = "up";
-                    if (!player) return;
-                    if (player.dir === -1 && this.playerVertical === true && this.pushTweens.length === 0) this.playerTween?.setTimeScale(50);
-                }
-
-                else if (abajo) {
-                    if (this.movenumber) this.movenumber = false
-                    else this.movenumber = true;
-                    this.inputBuffer = "down";
-                    if (!player) return;
-                    if (player.dir === 1 && this.playerVertical === true && this.pushTweens.length === 0) this.playerTween?.setTimeScale(50);
-                }
-                else if (this.holdBufferOpen && this.inputBuffer === "") {
-                    if (izquierdaSostenida) {
-                        if (this.movenumber) this.movenumber = false
-                        else this.movenumber = true;
-                        this.inputBuffer = "left";
-                    }
-
-                    else if (derechaSostenida) {
-                        if (this.movenumber) this.movenumber = false
-                        else this.movenumber = true;
-                        this.inputBuffer = "right";
-                    }
-
-                    else if (arribaSostenida) {
-                        if (this.movenumber) this.movenumber = false
-                        else this.movenumber = true;
-                        this.inputBuffer = "up";
-                    }
-
-                    else if (abajoSostenida) {
-                        if (this.movenumber) this.movenumber = false
-                        else this.movenumber = true;
-                        this.inputBuffer = "down";
-                    }
-                }
-            }
-            return;
-        }
-
-        if (this.inputBuffer !== "" && this.menuup === 0) {
-            const direction = this.inputBuffer;
-            this.inputBuffer = "";
-
-            this.doMovement(direction);
-            return;
-        }
-
-        if (izquierda && this.menuup == 0) {
-            if (this.movenumber) this.movenumber = false
-            else this.movenumber = true;
-            this.doMovement("left");
-            return;
-        }
-
-        if (derecha && this.menuup == 0) {
-            if (this.movenumber) this.movenumber = false
-            else this.movenumber = true;
-            this.doMovement("right");
-            return;
-        }
-
-        if (arriba && this.menuup == 0) {
-            if (this.movenumber) this.movenumber = false
-            else this.movenumber = true;
-            this.doMovement("up");
-            return;
-        }
-
-        if (abajo && this.menuup == 0) {
-            if (this.movenumber) this.movenumber = false
-            else this.movenumber = true;
-            this.doMovement("down");
-            return;
-        }
-
-        if (Phaser.Input.Keyboard.JustDown(this.rKey) && this.menuup !== 1) {
-            this.reiniciarNivel();
-            return;
-        }
-
-        if (Phaser.Input.Keyboard.JustDown(this.qKey) && this.menuup !== 1) {
-            this.entities = [];
-            for (const laser of this.lasers) {
-                this.destroyLaser(laser);
-            }
-            this.lasers = [];
-            this.menuup = 0;
-            this.ganarNivel();
-        }
-        if (Phaser.Input.Keyboard.JustDown(this.zKey) && this.menuup !== 1) {
-            this.undoMove();
-            return;
-        }
+        this.inputBuffer = this.inputs.doInput(this.inputBuffer);
     }
 }

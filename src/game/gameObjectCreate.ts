@@ -27,6 +27,7 @@ export class GameObjectCreate {
 
     private assignLinks(): void {
         for (const entity of this.entities) {
+            if (!entity.id) continue;
             const link = this.level[entity.id][5];
             for (let i = 0; i < link.length; i++) {
                 const linkedEntity = this.entities.find(entity => (entity.x === link[i][0] && entity.y === link[i][1]));
@@ -301,11 +302,44 @@ export class GameObjectCreate {
         for (let y = 0; y < this.boardRows; y++) {
             for (let x = 0; x < this.boardColumns; x++) {
                 if (this.pits.find(pit => pit.x === x && pit.y === y)) {
-                    if (!this.pits.find(pit => (pit.x === x + 1 && pit.y === y) || (pit.x === x - 1 && pit.y === y) || (pit.x === x && pit.y === y + 1) || (pit.x === x && pit.y === y - 1))) {
+                    if (!this.pits.find(pit => pit.x === x + 1 && pit.y === y)) {
                         this.entities.push({
                             type: "wall",
                             x: x + 1,
                             y: y,
+                            z: -1,
+                            links: [],
+                            pushable: false,
+                            sprite: this.scene.add.sprite(x, y, "tileset-fogo", 71).setOrigin(1, 1).setScale(this.pixelmultiplier)
+                        })
+                    }
+                    if (!this.pits.find(pit => pit.x === x - 1 && pit.y === y)) {
+                        this.entities.push({
+                            type: "wall",
+                            x: x - 1,
+                            y: y,
+                            z: -1,
+                            links: [],
+                            pushable: false,
+                            sprite: this.scene.add.sprite(x, y, "tileset-fogo", 71).setOrigin(1, 1).setScale(this.pixelmultiplier)
+                        })
+                    }
+                    if (!this.pits.find(pit => pit.x === x && pit.y === y + 1)) {
+                        this.entities.push({
+                            type: "wall",
+                            x: x,
+                            y: y + 1,
+                            z: -1,
+                            links: [],
+                            pushable: false,
+                            sprite: this.scene.add.sprite(x, y, "tileset-fogo", 71).setOrigin(1, 1).setScale(this.pixelmultiplier)
+                        })
+                    }
+                    if (!this.pits.find(pit => pit.x === x && pit.y === y - 1)) {
+                        this.entities.push({
+                            type: "wall",
+                            x: x,
+                            y: y - 1,
                             z: -1,
                             links: [],
                             pushable: false,
