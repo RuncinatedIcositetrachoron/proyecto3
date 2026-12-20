@@ -276,7 +276,7 @@ export class GamePrepare {
             frameWidth: 16,
             frameHeight: 16,
         });
-        this.scene.load.spritesheet("tileset-fogo", "./tileset.png", {
+        this.scene.load.spritesheet("tileset-fogo", "assets/tileset.png", {
             frameWidth: 16,
             frameHeight: 16,
         });

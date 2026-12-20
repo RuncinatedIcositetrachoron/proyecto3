@@ -18,22 +18,22 @@ import {
 import { apiAEditor } from "../parserApi.ts";
 import { TransitionScene } from "../transitionScene.ts";
 import { fadeOutMusica, fadeInMusica } from "../music.ts";
-
 import { crearUI } from "./gameUI.ts";
 import type { GameUI, TutorialNivel } from "./gameUI.ts";
 import { GamePrepare } from "./gamePrepare.ts";
+import { GameObjectCreate } from "./gameObjectCreate.ts";
 
 
-interface Entity {
+export interface Entity {
     type: string;
-    x: number;
-    y: number;
+    x?: number;
+    y?: number;
     z?: number;
     id?: number; // unique identifier assigned at birth
     dir?: number;
     emitting?: number;
     portal?: number;
-    links: number[][]; // [[linked object 1 id, NOT?], [linked object 2 id, NOT?]...] // used for portal links and plate => emitter/portals links inside all the findPair functions
+    links?: number[][]; // [[linked object 1 id, NOT?], [linked object 2 id, NOT?]...] // used for portal links and plate => emitter/portals links inside all the findPair functions
     pushable: boolean;
     secret?: string;
     laserPhase?: number;
@@ -45,7 +45,7 @@ interface Entity {
     initialDisplayOriginY?: number;
 }
 
-interface Pit {
+export interface Pit {
     x: number;
     y: number;
 }
@@ -245,8 +245,6 @@ export class GameScene extends Phaser.Scene {
     private numeroCarga = 0;
 
     private menuup = 0;
-    private pixelmultiplier: number = 3.33
-    private tilesize: number = this.pixelmultiplier * 16;
     private animationspeed: number = 18;
     private lindseyspeed: number = this.animationspeed * 11.94;
     private emitterQueue: Entity[] = [];
@@ -290,17 +288,13 @@ export class GameScene extends Phaser.Scene {
     private lasers: LaserVisual[] = [];
     private movingLasers: LaserVisual[] = [];
     private movingLaserCount = 0;
-    private offsetX = 0;
-    private offsetY = 0;
     private ui!: GameUI;
     private preparation!: GamePrepare;
+    private creation!: GameObjectCreate;
     private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
     private nivelDescargado: any = null;
     private saliendoDelNivel = false;
     private finishinglevel: any;
-    private boardRows = 0;
-    private boardColumns = 0;
-    private altoBarra = 68;
 
 
     //TEST
@@ -731,15 +725,15 @@ export class GameScene extends Phaser.Scene {
             entity.z = oldEntity.z;
             entity.dir = oldEntity.dir;
             entity.portal = oldEntity.portal;
-            entity.sprite.setPosition(this.offsetX + entity.x * 16 * this.pixelmultiplier, this.offsetY + entity.y * 16 * this.pixelmultiplier);
-            if (entity.shadow) entity.shadow.setPosition(this.offsetX + entity.x * 16 * this.pixelmultiplier - this.tilesize, this.offsetY + entity.y * 16 * this.pixelmultiplier - this.tilesize);
+            entity.sprite.setPosition(this.creation.offsetX + entity.x * 16 * this.creation.pixelmultiplier, this.creation.offsetY + entity.y * 16 * this.creation.pixelmultiplier);
+            if (entity.shadow) entity.shadow.setPosition(this.creation.offsetX + entity.x * 16 * this.creation.pixelmultiplier - this.creation.tilesize, this.creation.offsetY + entity.y * 16 * this.creation.pixelmultiplier - this.creation.tilesize);
             this.actualizarPortal(entity);
             this.actualizarAlphaPortal(entity, 1);
             if (entity.type === "player") {
                 entity.sprite.stop();
-                entity.sprite.setTexture("lindseyi", entity.dir).setScale(this.pixelmultiplier).setOrigin(1, 1.04);
+                entity.sprite.setTexture("lindseyi", entity.dir).setScale(this.creation.pixelmultiplier).setOrigin(1, 1.04);
                 entity.sprite.play("lindseyi" + entity.dir);
-                entity.sprite.setPosition(this.offsetX + entity.x * 16 * this.pixelmultiplier, this.offsetY + entity.y * 16 * this.pixelmultiplier);
+                entity.sprite.setPosition(this.creation.offsetX + entity.x * 16 * this.creation.pixelmultiplier, this.creation.offsetY + entity.y * 16 * this.creation.pixelmultiplier);
             }
             entity.sprite.setDisplayOrigin(entity.sprite.displayOriginX, entity.initialDisplayOriginY + entity.z * 8);
             if (entity.shadow) entity.shadow.setDisplayOrigin(entity.shadow.displayOriginX, entity.initialDisplayOriginY - 24 + entity.z * 8);
@@ -795,32 +789,6 @@ export class GameScene extends Phaser.Scene {
         this.ui.cerrarMenuPausa();
     }
 
-    private assignportalcolors(): void { // iterates over portals and assigns colors based on apparition
-        let color = 1;
-        let portals = this.entities.filter(entity => (entity.portal !== undefined));
-
-        for (let i = 0; i < portals.length; i++) {
-            const portal = portals[i];
-            if (portal.portalcolor !== undefined) continue;
-            portal.portalcolor = color;
-            const pair = this.findPair(portal.links);
-            if (pair) pair.portalcolor = color;
-
-            color++;
-            if (color > 4) color = 1;
-        }
-    }
-
-    private assignlink(link: number[][], id: number): void { // converts parser links to id-based links
-        const entity = this.entities.find(entity => (entity.id === id));
-        if (!entity) return;
-        for (let i = 0; i < link.length; i++) {
-            const linkedEntity = this.entities.find(entity => (entity.x === link[i][0] && entity.y === link[i][1]));
-            if (!linkedEntity) { console.log("ERROR in assignlink"); return; }
-            entity.links.push([linkedEntity.id, link[i][2]]);
-        }
-    }
-
     //////////////////////////
     //LUCAS HELPERS DEL GAME//
     //////////////////////////
@@ -846,7 +814,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     private isWall(x: number, y: number, z: number): boolean {
-        if (y < 0 || y >= this.boardRows || x < 0 || x >= this.boardColumns) {
+        if (y < 0 || y >= this.creation.boardRows || x < 0 || x >= this.creation.boardColumns) {
             return true;
         }
         if (this.entities.find(entity => entity.type === "wall" && entity.x === x && entity.y === y && entity.z === z)) {
@@ -981,9 +949,9 @@ export class GameScene extends Phaser.Scene {
             animation = "laser-horizontal2";
         }
 
-        const body = this.add.sprite(this.offsetX + x * this.tilesize, this.offsetY + y * this.tilesize, "laserBody", frame).setDepth(1.00001);
+        const body = this.add.sprite(this.creation.offsetX + x * this.creation.tilesize, this.creation.offsetY + y * this.creation.tilesize, "laserBody", frame).setDepth(1.00001);
         body.setOrigin(1, 1);
-        body.setScale(this.pixelmultiplier);
+        body.setScale(this.creation.pixelmultiplier);
         this.playLaserAnimation(body, animation, phase);
         const visual: LaserVisual = {
             sprite: body,
@@ -1014,7 +982,7 @@ export class GameScene extends Phaser.Scene {
         const cap = this.add.sprite(body.x, body.y, "laserheads", 1).setRotation(frame);
 
         cap.setOrigin(origina, originb);
-        cap.setScale(this.pixelmultiplier);
+        cap.setScale(this.creation.pixelmultiplier);
         this.playLaserAnimation(cap, "laserhead", laser.outgoingPhase);
         laser.cap = cap;
         this.updateLaserCapDepth(laser);
@@ -1040,9 +1008,9 @@ export class GameScene extends Phaser.Scene {
     }
 
     private updateEntityDepth(entity: Entity) {
-        const depth = entity.y + (entity.z * 2 * this.boardRows);
+        const depth = entity.y + (entity.z * 2 * this.creation.boardRows);
 
-        if (entity.type === "goal" || entity.type === "raisedfloor") entity.sprite.setDepth(depth - this.boardRows);
+        if (entity.type === "goal" || entity.type === "raisedfloor") entity.sprite.setDepth(depth - this.creation.boardRows);
         else entity.sprite.setDepth(depth);
         if (entity.sprite2) {
             entity.sprite2.setDepth(depth + 1);
@@ -1051,7 +1019,7 @@ export class GameScene extends Phaser.Scene {
             entity.outline.setDepth(entity.sprite.depth);
         }
         if (entity.shadow) {
-            entity.shadow.setDepth(entity.y + 1 + (entity.z * 2 * this.boardRows - this.boardRows) + 0.1);
+            entity.shadow.setDepth(entity.y + 1 + (entity.z * 2 * this.creation.boardRows - this.creation.boardRows) + 0.1);
         }
     }
 
@@ -1068,7 +1036,7 @@ export class GameScene extends Phaser.Scene {
 
         const color = entity.portalcolor || 1;
         configurarPortal(entity.sprite2, color, entity.portal, normal);
-        entity.sprite2.setScale(this.pixelmultiplier);
+        entity.sprite2.setScale(this.creation.pixelmultiplier);
         if (mover) entity.sprite2.setPosition(entity.sprite.x, entity.sprite.y);
     }
 
@@ -1086,16 +1054,16 @@ export class GameScene extends Phaser.Scene {
         const tail = this.add.sprite(body.x, body.y, "lasertails", 1).setRotation(frame);
 
         tail.setOrigin(origina, originb);
-        tail.setScale(this.pixelmultiplier);
+        tail.setScale(this.creation.pixelmultiplier);
         tail.setDepth(body.depth);
         this.playLaserAnimation(tail, "lasertail", laser.outgoingPhase);
 
-        const cut = 4 * this.pixelmultiplier;
+        const cut = 4 * this.creation.pixelmultiplier;
 
-        let maskX = body.x - this.tilesize;
-        let maskY = body.y - this.tilesize;
-        let maskW = this.tilesize;
-        let maskH = this.tilesize;
+        let maskX = body.x - this.creation.tilesize;
+        let maskY = body.y - this.creation.tilesize;
+        let maskW = this.creation.tilesize;
+        let maskH = this.creation.tilesize;
 
         switch (laser.incomingDir) {
             case 2:
@@ -1171,8 +1139,8 @@ export class GameScene extends Phaser.Scene {
 
     private positionMovingLaser(laser: LaserVisual, x: number, y: number, width: number, height: number, tailX: number, tailY: number) {
         laser.sprite.setPosition(x, y).setScale(
-            this.pixelmultiplier * width / this.tilesize,
-            this.pixelmultiplier * height / this.tilesize
+            this.creation.pixelmultiplier * width / this.creation.tilesize,
+            this.creation.pixelmultiplier * height / this.creation.tilesize
         );
 
         let depth = 1.00001;
@@ -1184,7 +1152,7 @@ export class GameScene extends Phaser.Scene {
             laser.tail.setPosition(tailX, tailY).setDepth(depth);
         }
         if (laser.maskShape2) {
-            const cut = 4 * this.pixelmultiplier;
+            const cut = 4 * this.creation.pixelmultiplier;
             let maskX = x - width;
             let maskY = y - height;
             let maskW = width;
@@ -1204,8 +1172,8 @@ export class GameScene extends Phaser.Scene {
         for (let i = 0; i < this.entities.length; i++) {
             const entity = this.entities[i];
             if (entity.pushable && (
-                Math.abs(entity.sprite.x - this.offsetX - entity.x * this.tilesize) > 0.001 ||
-                Math.abs(entity.sprite.y - this.offsetY - entity.y * this.tilesize) > 0.001
+                Math.abs(entity.sprite.x - this.creation.offsetX - entity.x * this.creation.tilesize) > 0.001 ||
+                Math.abs(entity.sprite.y - this.creation.offsetY - entity.y * this.creation.tilesize) > 0.001
             )) {
                 moving = true;
                 break;
@@ -1286,10 +1254,10 @@ export class GameScene extends Phaser.Scene {
             if (ray.x !== undefined) sourceX = ray.x;
             if (ray.y !== undefined) sourceY = ray.y;
             let distance = 0;
-            if (dx === 1) distance = this.offsetX + (this.boardColumns - 1) * this.tilesize - sourceX;
-            else if (dx === -1) distance = sourceX - this.offsetX;
-            else if (dy === 1) distance = this.offsetY + (this.boardRows - 1) * this.tilesize - sourceY;
-            else distance = sourceY - this.offsetY;
+            if (dx === 1) distance = this.creation.offsetX + (this.creation.boardColumns - 1) * this.creation.tilesize - sourceX;
+            else if (dx === -1) distance = sourceX - this.creation.offsetX;
+            else if (dy === 1) distance = this.creation.offsetY + (this.creation.boardRows - 1) * this.creation.tilesize - sourceY;
+            else distance = sourceY - this.creation.offsetY;
             let target: Entity | undefined;
             let aligned = false;
             for (let j = 0; j < this.entities.length; j++) {
@@ -1299,12 +1267,12 @@ export class GameScene extends Phaser.Scene {
                 const differenceY = entity.sprite.y - sourceY;
                 const across = Math.abs(differenceX * dy - differenceY * dx);
                 const ahead = differenceX * dx + differenceY * dy;
-                if (across >= this.tilesize / 2 || ahead < this.tilesize / 2) continue;
+                if (across >= this.creation.tilesize / 2 || ahead < this.creation.tilesize / 2) continue;
                 const entryPortal = across < 0.001 &&
                     entity.portal === this.opposite(ray.dir) &&
                     this.isPortalActive(entity);
                 if (entity.type !== "wall" && !entity.pushable && !entryPortal) continue;
-                const gap = Math.max(0, ahead - this.tilesize);
+                const gap = Math.max(0, ahead - this.creation.tilesize);
                 if (gap < distance || (gap <= distance && entryPortal)) {
                     distance = gap;
                     target = entity;
@@ -1342,21 +1310,21 @@ export class GameScene extends Phaser.Scene {
                             0,
                             (turnX - sourceX) * dx +
                             (turnY - sourceY) * dy -
-                            this.tilesize
+                            this.creation.tilesize
                         );
                     }
                 }
             }
             let last: LaserVisual | undefined;
-            for (let travelled = 0; travelled < distance - 0.001; travelled += this.tilesize) {
-                const length = Math.min(this.tilesize, distance - travelled);
-                const tileX = sourceX + dx * (travelled + this.tilesize);
-                const tileY = sourceY + dy * (travelled + this.tilesize);
+            for (let travelled = 0; travelled < distance - 0.001; travelled += this.creation.tilesize) {
+                const length = Math.min(this.creation.tilesize, distance - travelled);
+                const tileX = sourceX + dx * (travelled + this.creation.tilesize);
+                const tileY = sourceY + dy * (travelled + this.creation.tilesize);
                 const first = travelled === 0 && source.type === "laserEmissor";
                 const laser = this.getMovingLaser(
                     source,
-                    (tileX - this.offsetX) / this.tilesize,
-                    (tileY - this.offsetY) / this.tilesize,
+                    (tileX - this.creation.offsetX) / this.creation.tilesize,
+                    (tileY - this.creation.offsetY) / this.creation.tilesize,
                     ray.dir,
                     ray.phase,
                     ray.dir,
@@ -1365,8 +1333,8 @@ export class GameScene extends Phaser.Scene {
                 if (!laser) continue;
                 let x = tileX;
                 let y = tileY;
-                let width = this.tilesize;
-                let height = this.tilesize;
+                let width = this.creation.tilesize;
+                let height = this.creation.tilesize;
                 if (dx !== 0) {
                     width = length;
                     if (dx > 0) x = sourceX + travelled + length;
@@ -1380,8 +1348,8 @@ export class GameScene extends Phaser.Scene {
                     y,
                     width,
                     height,
-                    sourceX + dx * this.tilesize,
-                    sourceY + dy * this.tilesize
+                    sourceX + dx * this.creation.tilesize,
+                    sourceY + dy * this.creation.tilesize
                 );
                 last = laser;
             }
@@ -1401,10 +1369,10 @@ export class GameScene extends Phaser.Scene {
                         turn,
                         turnX,
                         turnY,
-                        this.tilesize,
-                        this.tilesize,
-                        sourceX + dx * this.tilesize,
-                        sourceY + dy * this.tilesize
+                        this.creation.tilesize,
+                        this.creation.tilesize,
+                        sourceX + dx * this.creation.tilesize,
+                        sourceY + dy * this.creation.tilesize
                     );
                     queue.push({
                         source: target,
@@ -1479,12 +1447,12 @@ export class GameScene extends Phaser.Scene {
         else if (laser.outgoingDir === 1) dx = 1;
         else if (laser.outgoingDir === 2) dy = 1;
         else if (laser.outgoingDir === 3) dx = -1;
-        let depth = 2 * (cap.y - this.offsetY) / this.tilesize - 0.1;
+        let depth = 2 * (cap.y - this.creation.offsetY) / this.creation.tilesize - 0.1;
         if (laser.incomingDir !== laser.outgoingDir) {
             depth = laser.sprite.depth + 0.00002;
         }
-        const targetX = cap.x + dx * this.tilesize;
-        const targetY = cap.y + dy * this.tilesize;
+        const targetX = cap.x + dx * this.creation.tilesize;
+        const targetY = cap.y + dy * this.creation.tilesize;
         for (let i = 0; i < this.entities.length; i++) {
             const entity = this.entities[i];
             if (entity === laser.source) continue;
@@ -1493,7 +1461,7 @@ export class GameScene extends Phaser.Scene {
             const differenceY = entity.sprite.y - targetY;
             const along = Math.abs(differenceX * dx + differenceY * dy);
             const across = Math.abs(differenceX * dy - differenceY * dx);
-            if (along < 0.001 && across < this.tilesize / 2) {
+            if (along < 0.001 && across < this.creation.tilesize / 2) {
                 depth = Math.min(depth, entity.sprite.depth - 0.00001);
             }
         }
@@ -1623,14 +1591,14 @@ export class GameScene extends Phaser.Scene {
         if (animation === "") {
             return;
         }
-        const turn = this.add.sprite(mirror.sprite.x, mirror.sprite.y, "laserTurn", sprite).setOrigin(1, 1).setScale(this.pixelmultiplier).setDepth(mirror.sprite.depth + 0.00001);
+        const turn = this.add.sprite(mirror.sprite.x, mirror.sprite.y, "laserTurn", sprite).setOrigin(1, 1).setScale(this.creation.pixelmultiplier).setDepth(mirror.sprite.depth + 0.00001);
         this.playLaserAnimation(turn, animation, phase);
         const visual: LaserVisual = {
             sprite: turn,
             z: mirror.z,
             source: mirror,
-            visualOffsetX: mirror.sprite.x - (this.offsetX + mirror.x * this.tilesize),
-            visualOffsetY: mirror.sprite.y - (this.offsetY + mirror.y * this.tilesize),
+            visualOffsetX: mirror.sprite.x - (this.creation.offsetX + mirror.x * this.creation.tilesize),
+            visualOffsetY: mirror.sprite.y - (this.creation.offsetY + mirror.y * this.creation.tilesize),
             incomingDir: incomingDir,
             outgoingDir: outgoingDir,
             incomingPhase: phase,
@@ -1747,16 +1715,16 @@ export class GameScene extends Phaser.Scene {
         if (player === undefined) { console.log("ERROR: there is no player, idiot."); return true; }
         const currX = player.x;
         const currY = player.y;
-        if (this.lasers.find((laser) => (laser.sprite.x === this.offsetX + currX * this.tilesize && laser.sprite.y === this.offsetY + (currY - 1) * this.tilesize && laser.outgoingDir == 2 && laser.z === player.z)) || this.entities.find((emissor) => (emissor.y === currY - 1 && emissor.x === currX && emissor.emitting === 2 && emissor.z === player.z))) {
+        if (this.lasers.find((laser) => (laser.sprite.x === this.creation.offsetX + currX * this.creation.tilesize && laser.sprite.y === this.creation.offsetY + (currY - 1) * this.creation.tilesize && laser.outgoingDir == 2 && laser.z === player.z)) || this.entities.find((emissor) => (emissor.y === currY - 1 && emissor.x === currX && emissor.emitting === 2 && emissor.z === player.z))) {
             return true;
         }
-        if (this.lasers.find((laser) => (laser.sprite.y === this.offsetY + currY * this.tilesize && laser.sprite.x === this.offsetX + (currX + 1) * this.tilesize && laser.outgoingDir == 3 && laser.z === player.z)) || this.entities.find((emissor) => (emissor.y === currY && emissor.x === currX + 1 && emissor.emitting === 3 && emissor.z === player.z))) {
+        if (this.lasers.find((laser) => (laser.sprite.y === this.creation.offsetY + currY * this.creation.tilesize && laser.sprite.x === this.creation.offsetX + (currX + 1) * this.creation.tilesize && laser.outgoingDir == 3 && laser.z === player.z)) || this.entities.find((emissor) => (emissor.y === currY && emissor.x === currX + 1 && emissor.emitting === 3 && emissor.z === player.z))) {
             return true;
         }
-        if (this.lasers.find((laser) => (laser.sprite.x === this.offsetX + currX * this.tilesize && laser.sprite.y === this.offsetY + (currY + 1) * this.tilesize && laser.outgoingDir == 0 && laser.z === player.z)) || this.entities.find((emissor) => (emissor.y === currY + 1 && emissor.x === currX && emissor.emitting === 0 && emissor.z === player.z))) {
+        if (this.lasers.find((laser) => (laser.sprite.x === this.creation.offsetX + currX * this.creation.tilesize && laser.sprite.y === this.creation.offsetY + (currY + 1) * this.creation.tilesize && laser.outgoingDir == 0 && laser.z === player.z)) || this.entities.find((emissor) => (emissor.y === currY + 1 && emissor.x === currX && emissor.emitting === 0 && emissor.z === player.z))) {
             return true;
         }
-        if (this.lasers.find((laser) => (laser.sprite.y === this.offsetY + currY * this.tilesize && laser.sprite.x === this.offsetX + (currX - 1) * this.tilesize && laser.outgoingDir == 1 && laser.z === player.z)) || this.entities.find((emissor) => (emissor.y === currY && emissor.x === currX - 1 && emissor.emitting === 1 && emissor.z === player.z))) {
+        if (this.lasers.find((laser) => (laser.sprite.y === this.creation.offsetY + currY * this.creation.tilesize && laser.sprite.x === this.creation.offsetX + (currX - 1) * this.creation.tilesize && laser.outgoingDir == 1 && laser.z === player.z)) || this.entities.find((emissor) => (emissor.y === currY && emissor.x === currX - 1 && emissor.emitting === 1 && emissor.z === player.z))) {
             return true;
         }
         return false;
@@ -1841,8 +1809,8 @@ export class GameScene extends Phaser.Scene {
     }
 
     private hayLaserEn(x: number, y: number, dir: number): boolean {
-        const objetivoX = this.offsetX + x * this.tilesize;
-        const objetivoY = this.offsetY + y * this.tilesize;
+        const objetivoX = this.creation.offsetX + x * this.creation.tilesize;
+        const objetivoY = this.creation.offsetY + y * this.creation.tilesize;
 
         for (let i = 0; i < this.lasers.length; i++) {
             const laser = this.lasers[i];
@@ -1854,8 +1822,8 @@ export class GameScene extends Phaser.Scene {
             let laserY = laser.sprite.y;
 
             if (laser.source && laser.incomingDir !== laser.outgoingDir) {
-                laserX = this.offsetX + laser.source.x * this.tilesize;
-                laserY = this.offsetY + laser.source.y * this.tilesize;
+                laserX = this.creation.offsetX + laser.source.x * this.creation.tilesize;
+                laserY = this.creation.offsetY + laser.source.y * this.creation.tilesize;
             }
 
             if (Math.abs(laserX - objetivoX) < 0.01 &&
@@ -1920,7 +1888,7 @@ export class GameScene extends Phaser.Scene {
                 todosActivados = false;
             }
 
-            reciever.sprite.setScale(this.pixelmultiplier);
+            reciever.sprite.setScale(this.creation.pixelmultiplier);
 
             if (this.sonidosPreparados && activated &&
                 reciever.sprite.getData("receptorActivo") === false) {
@@ -1949,7 +1917,7 @@ export class GameScene extends Phaser.Scene {
             if (flag.type !== "wall") {
                 if (this.sonidosPreparados) this.reproducirSonido("puertaCerrar");
                 flag.sprite.play({ key: "doorclose", startFrame: 0 });
-                flag.sprite.setTexture("door", 11).setScale(this.pixelmultiplier);
+                flag.sprite.setTexture("door", 11).setScale(this.creation.pixelmultiplier);
                 flag.type = "wall";
             }
         } else {
@@ -1957,7 +1925,7 @@ export class GameScene extends Phaser.Scene {
                 if (this.sonidosPreparados) this.reproducirSonido("puerta");
                 flag.sprite.play({ key: "dooropen", startFrame: 0 });
                 flag.type = "flag";
-                flag.sprite.setTexture("door", 0).setScale(this.pixelmultiplier);
+                flag.sprite.setTexture("door", 0).setScale(this.creation.pixelmultiplier);
             }
         }
     }
@@ -2000,7 +1968,7 @@ export class GameScene extends Phaser.Scene {
                 player.x = exit.x;
                 player.y = exit.y;
                 player.dir = exit.portal;
-                player.sprite.setPosition(this.offsetX + player.x * 16 * this.pixelmultiplier, this.offsetY + player.y * 16 * this.pixelmultiplier).setDepth(2 * player.y);
+                player.sprite.setPosition(this.creation.offsetX + player.x * 16 * this.creation.pixelmultiplier, this.creation.offsetY + player.y * 16 * this.creation.pixelmultiplier).setDepth(2 * player.y);
 
                 let success = false;
                 switch (exit.portal) {
@@ -2014,7 +1982,7 @@ export class GameScene extends Phaser.Scene {
                     player.y = savedPlayerY;
                     player.x = savedPlayerX;
                     player.dir = savedPlayerDir;
-                    player.sprite.setPosition(this.offsetX + savedPlayerX * this.tilesize, this.offsetY + savedPlayerY * this.tilesize).setDepth(2 * player.y);
+                    player.sprite.setPosition(this.creation.offsetX + savedPlayerX * this.creation.tilesize, this.creation.offsetY + savedPlayerY * this.creation.tilesize).setDepth(2 * player.y);
                     return this.pushwall(player, this.opposite(origDir));
                 }
                 this.animatePortalEntry(savedPlayerX, savedPlayerY, entry.x, entry.y, entry.portal, this.opposite(dir));
@@ -2043,7 +2011,7 @@ export class GameScene extends Phaser.Scene {
                     player.x = exit.x;
                     player.y = exit.y;
                     player.dir = exit.portal;
-                    player.sprite.setPosition(this.offsetX + player.x * 16 * this.pixelmultiplier, this.offsetY + player.y * 16 * this.pixelmultiplier).setDepth(2 * player.y);
+                    player.sprite.setPosition(this.creation.offsetX + player.x * 16 * this.creation.pixelmultiplier, this.creation.offsetY + player.y * 16 * this.creation.pixelmultiplier).setDepth(2 * player.y);
 
                     let teleportSucceeded = false;
                     switch (exit.portal) {
@@ -2059,7 +2027,7 @@ export class GameScene extends Phaser.Scene {
                         return true;
                     }
                     player.x = savedPlayerX; player.y = savedPlayerY; player.dir = savedPlayerDir;
-                    player.sprite.setPosition(this.offsetX + player.x * 16 * this.pixelmultiplier, this.offsetY + player.y * 16 * this.pixelmultiplier).setDepth(2 * player.y);
+                    player.sprite.setPosition(this.creation.offsetX + player.x * 16 * this.creation.pixelmultiplier, this.creation.offsetY + player.y * 16 * this.creation.pixelmultiplier).setDepth(2 * player.y);
                 }
                 if (this.isDoor(newEntityX, newEntityY) || this.isRfloor(newEntityX, newEntityY)) {
                     return this.pushwall(player, this.opposite(origDir));
@@ -2082,13 +2050,13 @@ export class GameScene extends Phaser.Scene {
                         this.flashbang();
                         paradox = true;
                         entry.x = 1000; entry.y = 0;
-                        entry.sprite.setPosition(this.offsetX + entry.x * 16 * this.pixelmultiplier, this.offsetY + entry.y * 16 * this.pixelmultiplier);
-                        if (entry.sprite2) entry.sprite2.setPosition(this.offsetX + entry.x * 16 * this.pixelmultiplier, this.offsetY + entry.y * 16 * this.pixelmultiplier);
-                        if (entry.shadow) entry.shadow.setPosition(this.offsetX + entry.x * 16 * this.pixelmultiplier - this.tilesize, this.offsetY + entry.y * 16 * this.pixelmultiplier - this.tilesize);
+                        entry.sprite.setPosition(this.creation.offsetX + entry.x * 16 * this.creation.pixelmultiplier, this.creation.offsetY + entry.y * 16 * this.creation.pixelmultiplier);
+                        if (entry.sprite2) entry.sprite2.setPosition(this.creation.offsetX + entry.x * 16 * this.creation.pixelmultiplier, this.creation.offsetY + entry.y * 16 * this.creation.pixelmultiplier);
+                        if (entry.shadow) entry.shadow.setPosition(this.creation.offsetX + entry.x * 16 * this.creation.pixelmultiplier - this.creation.tilesize, this.creation.offsetY + entry.y * 16 * this.creation.pixelmultiplier - this.creation.tilesize);
                         entity.x = 1000; entity.y = 0;
-                        entity.sprite.setPosition(this.offsetX + entity.x * 16 * this.pixelmultiplier, this.offsetY + entity.y * 16 * this.pixelmultiplier);
-                        if (entity.sprite2) entity.sprite2.setPosition(this.offsetX + entity.x * 16 * this.pixelmultiplier, this.offsetY + entity.y * 16 * this.pixelmultiplier);
-                        if (entity.shadow) entity.shadow.setPosition(this.offsetX + entity.x * 16 * this.pixelmultiplier - this.tilesize, this.offsetY + entity.y * 16 * this.pixelmultiplier - this.tilesize);
+                        entity.sprite.setPosition(this.creation.offsetX + entity.x * 16 * this.creation.pixelmultiplier, this.creation.offsetY + entity.y * 16 * this.creation.pixelmultiplier);
+                        if (entity.sprite2) entity.sprite2.setPosition(this.creation.offsetX + entity.x * 16 * this.creation.pixelmultiplier, this.creation.offsetY + entity.y * 16 * this.creation.pixelmultiplier);
+                        if (entity.shadow) entity.shadow.setPosition(this.creation.offsetX + entity.x * 16 * this.creation.pixelmultiplier - this.creation.tilesize, this.creation.offsetY + entity.y * 16 * this.creation.pixelmultiplier - this.creation.tilesize);
                     }
                     else {
                         const savedX = entity.x, savedY = entity.y, savedDir = entity.dir, savedPortal = entity.portal;
@@ -2124,8 +2092,8 @@ export class GameScene extends Phaser.Scene {
                             entity.portal = (entity.portal + rotation) % 4;
                         }
 
-                        entity.sprite.setPosition(this.offsetX + entity.x * 16 * this.pixelmultiplier, this.offsetY + entity.y * 16 * this.pixelmultiplier);
-                        if (entity.shadow) entity.shadow.setPosition(this.offsetX + entity.x * 16 * this.pixelmultiplier - this.tilesize, this.offsetY + entity.y * 16 * this.pixelmultiplier - this.tilesize);
+                        entity.sprite.setPosition(this.creation.offsetX + entity.x * 16 * this.creation.pixelmultiplier, this.creation.offsetY + entity.y * 16 * this.creation.pixelmultiplier);
+                        if (entity.shadow) entity.shadow.setPosition(this.creation.offsetX + entity.x * 16 * this.creation.pixelmultiplier - this.creation.tilesize, this.creation.offsetY + entity.y * 16 * this.creation.pixelmultiplier - this.creation.tilesize);
                         this.actualizarPortal(entity, true);
 
                         let done = false;
@@ -2141,8 +2109,8 @@ export class GameScene extends Phaser.Scene {
                             entity.y = savedY;
                             entity.dir = savedDir;
                             entity.portal = savedPortal;
-                            entity.sprite.setPosition(this.offsetX + entity.x * 16 * this.pixelmultiplier, this.offsetY + entity.y * 16 * this.pixelmultiplier).setDepth(2 * entity.y);
-                            if (entity.shadow) entity.shadow.setPosition(this.offsetX + entity.x * 16 * this.pixelmultiplier - this.tilesize, this.offsetY + entity.y * 16 * this.pixelmultiplier - this.tilesize);
+                            entity.sprite.setPosition(this.creation.offsetX + entity.x * 16 * this.creation.pixelmultiplier, this.creation.offsetY + entity.y * 16 * this.creation.pixelmultiplier).setDepth(2 * entity.y);
+                            if (entity.shadow) entity.shadow.setPosition(this.creation.offsetX + entity.x * 16 * this.creation.pixelmultiplier - this.creation.tilesize, this.creation.offsetY + entity.y * 16 * this.creation.pixelmultiplier - this.creation.tilesize);
                             this.actualizarPortal(entity);
 
                             if (this.tempstorage2a) {
@@ -2177,22 +2145,22 @@ export class GameScene extends Phaser.Scene {
                             this.flashbang();
                             entry.x = 1000;
                             entry.y = 0;
-                            entry.sprite.setPosition(this.offsetX + entry.x * 16 * this.pixelmultiplier, this.offsetY + entry.y * 16 * this.pixelmultiplier);
+                            entry.sprite.setPosition(this.creation.offsetX + entry.x * 16 * this.creation.pixelmultiplier, this.creation.offsetY + entry.y * 16 * this.creation.pixelmultiplier);
                             if (entry.sprite2) {
-                                entry.sprite2.setPosition(this.offsetX + entry.x * 16 * this.pixelmultiplier, this.offsetY + entry.y * 16 * this.pixelmultiplier);
+                                entry.sprite2.setPosition(this.creation.offsetX + entry.x * 16 * this.creation.pixelmultiplier, this.creation.offsetY + entry.y * 16 * this.creation.pixelmultiplier);
                             }
                             if (entry.shadow) {
-                                entry.shadow.setPosition(this.offsetX + entry.x * 16 * this.pixelmultiplier - this.tilesize, this.offsetY + entry.y * 16 * this.pixelmultiplier - this.tilesize);
+                                entry.shadow.setPosition(this.creation.offsetX + entry.x * 16 * this.creation.pixelmultiplier - this.creation.tilesize, this.creation.offsetY + entry.y * 16 * this.creation.pixelmultiplier - this.creation.tilesize);
                             }
 
                             otherEntity.x = 1000;
                             otherEntity.y = 0;
-                            otherEntity.sprite.setPosition(this.offsetX + otherEntity.x * 16 * this.pixelmultiplier, this.offsetY + otherEntity.y * 16 * this.pixelmultiplier);
+                            otherEntity.sprite.setPosition(this.creation.offsetX + otherEntity.x * 16 * this.creation.pixelmultiplier, this.creation.offsetY + otherEntity.y * 16 * this.creation.pixelmultiplier);
                             if (otherEntity.sprite2) {
-                                otherEntity.sprite2.setPosition(this.offsetX + otherEntity.x * 16 * this.pixelmultiplier, this.offsetY + otherEntity.y * 16 * this.pixelmultiplier);
+                                otherEntity.sprite2.setPosition(this.creation.offsetX + otherEntity.x * 16 * this.creation.pixelmultiplier, this.creation.offsetY + otherEntity.y * 16 * this.creation.pixelmultiplier);
                             }
                             if (otherEntity.shadow) {
-                                otherEntity.shadow.setPosition(this.offsetX + otherEntity.x * 16 * this.pixelmultiplier - this.tilesize, this.offsetY + otherEntity.y * 16 * this.pixelmultiplier - this.tilesize);
+                                otherEntity.shadow.setPosition(this.creation.offsetX + otherEntity.x * 16 * this.creation.pixelmultiplier - this.creation.tilesize, this.creation.offsetY + otherEntity.y * 16 * this.creation.pixelmultiplier - this.creation.tilesize);
                             }
                         } else {
                             const savedX = otherEntity.x;
@@ -2218,13 +2186,13 @@ export class GameScene extends Phaser.Scene {
                             if (exitX === savedX && exitY === savedY) {
                                 otherEntity.x = 1000;
                                 otherEntity.y = 0;
-                                otherEntity.sprite.setPosition(this.offsetX + otherEntity.x * 16 * this.pixelmultiplier, this.offsetY + otherEntity.y * 16 * this.pixelmultiplier);
+                                otherEntity.sprite.setPosition(this.creation.offsetX + otherEntity.x * 16 * this.creation.pixelmultiplier, this.creation.offsetY + otherEntity.y * 16 * this.creation.pixelmultiplier);
 
                                 if (otherEntity.sprite2) {
-                                    otherEntity.sprite2.setPosition(this.offsetX + otherEntity.x * 16 * this.pixelmultiplier, this.offsetY + otherEntity.y * 16 * this.pixelmultiplier);
+                                    otherEntity.sprite2.setPosition(this.creation.offsetX + otherEntity.x * 16 * this.creation.pixelmultiplier, this.creation.offsetY + otherEntity.y * 16 * this.creation.pixelmultiplier);
                                 }
                                 if (otherEntity.shadow) {
-                                    otherEntity.shadow.setPosition(this.offsetX + otherEntity.x * 16 * this.pixelmultiplier - this.tilesize, this.offsetY + otherEntity.y * 16 * this.pixelmultiplier - this.tilesize);
+                                    otherEntity.shadow.setPosition(this.creation.offsetX + otherEntity.x * 16 * this.creation.pixelmultiplier - this.creation.tilesize, this.creation.offsetY + otherEntity.y * 16 * this.creation.pixelmultiplier - this.creation.tilesize);
                                 }
                             } else {
                                 this.tempstorage = otherEntity;
@@ -2247,8 +2215,8 @@ export class GameScene extends Phaser.Scene {
                                     otherEntity.portal = (otherEntity.portal + rotation) % 4;
                                 }
 
-                                otherEntity.sprite.setPosition(this.offsetX + otherEntity.x * 16 * this.pixelmultiplier, this.offsetY + otherEntity.y * 16 * this.pixelmultiplier).setDepth(2 * otherEntity.y);
-                                if (otherEntity.shadow) otherEntity.shadow.setPosition(this.offsetX + otherEntity.x * 16 * this.pixelmultiplier - this.tilesize, this.offsetY + otherEntity.y * 16 * this.pixelmultiplier - this.tilesize);
+                                otherEntity.sprite.setPosition(this.creation.offsetX + otherEntity.x * 16 * this.creation.pixelmultiplier, this.creation.offsetY + otherEntity.y * 16 * this.creation.pixelmultiplier).setDepth(2 * otherEntity.y);
+                                if (otherEntity.shadow) otherEntity.shadow.setPosition(this.creation.offsetX + otherEntity.x * 16 * this.creation.pixelmultiplier - this.creation.tilesize, this.creation.offsetY + otherEntity.y * 16 * this.creation.pixelmultiplier - this.creation.tilesize);
 
                                 this.actualizarPortal(otherEntity);
 
@@ -2270,8 +2238,8 @@ export class GameScene extends Phaser.Scene {
                                     if (this.tempstorage2b) this.tempstorage2b.destroy();
                                     if (this.tempstorage2c) this.tempstorage2c.destroy();
 
-                                    otherEntity.sprite.setPosition(this.offsetX + otherEntity.x * 16 * this.pixelmultiplier, this.offsetY + otherEntity.y * 16 * this.pixelmultiplier).setDepth(2 * otherEntity.y);
-                                    if (otherEntity.shadow) otherEntity.shadow.setPosition(this.offsetX + otherEntity.x * 16 * this.pixelmultiplier - this.tilesize, this.offsetY + otherEntity.y * 16 * this.pixelmultiplier - this.tilesize);
+                                    otherEntity.sprite.setPosition(this.creation.offsetX + otherEntity.x * 16 * this.creation.pixelmultiplier, this.creation.offsetY + otherEntity.y * 16 * this.creation.pixelmultiplier).setDepth(2 * otherEntity.y);
+                                    if (otherEntity.shadow) otherEntity.shadow.setPosition(this.creation.offsetX + otherEntity.x * 16 * this.creation.pixelmultiplier - this.creation.tilesize, this.creation.offsetY + otherEntity.y * 16 * this.creation.pixelmultiplier - this.creation.tilesize);
 
                                     this.actualizarPortal(otherEntity);
 
@@ -2306,7 +2274,7 @@ export class GameScene extends Phaser.Scene {
             player.dir = dx !== 0 ? dx : dy;
 
             const facing = this.opposite(dir);
-            player.sprite.setScale(this.pixelmultiplier);
+            player.sprite.setScale(this.creation.pixelmultiplier);
             this.updateEntityDepth(player);
             this.laserFunction();
             const flag = this.entities.find(entity => entity.type === "flag");
@@ -2357,8 +2325,8 @@ export class GameScene extends Phaser.Scene {
             this.tempstorage.x = exit.x;
             this.tempstorage.y = exit.y;
             this.tempstorage.dir = exit.portal;
-            this.tempstorage.sprite.setPosition(this.offsetX + this.tempstorage.x * 16 * this.pixelmultiplier, this.offsetY + this.tempstorage.y * 16 * this.pixelmultiplier);
-            if (this.tempstorage.shadow) this.tempstorage.shadow.setPosition(this.offsetX + this.tempstorage.x * 16 * this.pixelmultiplier - this.tilesize, this.offsetY + this.tempstorage.y * 16 * this.pixelmultiplier - this.tilesize);
+            this.tempstorage.sprite.setPosition(this.creation.offsetX + this.tempstorage.x * 16 * this.creation.pixelmultiplier, this.creation.offsetY + this.tempstorage.y * 16 * this.creation.pixelmultiplier);
+            if (this.tempstorage.shadow) this.tempstorage.shadow.setPosition(this.creation.offsetX + this.tempstorage.x * 16 * this.creation.pixelmultiplier - this.creation.tilesize, this.creation.offsetY + this.tempstorage.y * 16 * this.creation.pixelmultiplier - this.creation.tilesize);
             this.tempstorage.sprite.setDepth(2 * this.tempstorage.y)
             switch (exit.portal) {
                 case 0: return this.updatePosition2(0, -1, 2, entry);
@@ -2485,15 +2453,15 @@ export class GameScene extends Phaser.Scene {
         if (saliendoPortal) this.actualizarAlphaPortal(entity, 0);
         const tween = this.tweens.add({
             targets: sprites,
-            x: this.offsetX + entity.x * this.tilesize,
-            y: this.offsetY + entity.y * this.tilesize,
+            x: this.creation.offsetX + entity.x * this.creation.tilesize,
+            y: this.creation.offsetY + entity.y * this.creation.tilesize,
             duration: speed,
             ease: "Linear",
             onUpdate: () => {
                 this.updateLaserPositions();
                 if (saliendoPortal) {
                     const distancia = Math.abs(entity.sprite.x - inicioX) + Math.abs(entity.sprite.y - inicioY);
-                    const avance = Math.min(1, distancia / this.tilesize);
+                    const avance = Math.min(1, distancia / this.creation.tilesize);
                     this.actualizarAlphaPortal(entity, Math.min(1, avance / 0.5));
                 }
             },
@@ -2508,8 +2476,8 @@ export class GameScene extends Phaser.Scene {
         if (entity.shadow) {
             const tween2 = this.tweens.add({
                 targets: entity.shadow,
-                x: this.offsetX + entity.x * this.tilesize - this.tilesize,
-                y: this.offsetY + entity.y * this.tilesize - this.tilesize,
+                x: this.creation.offsetX + entity.x * this.creation.tilesize - this.creation.tilesize,
+                y: this.creation.offsetY + entity.y * this.creation.tilesize - this.creation.tilesize,
                 duration: speed,
                 ease: "Linear",
                 onUpdate: () => {
@@ -2517,7 +2485,7 @@ export class GameScene extends Phaser.Scene {
                     this.updateLaserPositions();
                     if (saliendoPortal) {
                         const distancia = Math.abs(entity.sprite.x - inicioX) + Math.abs(entity.sprite.y - inicioY);
-                        const avance = Math.min(1, distancia / this.tilesize);
+                        const avance = Math.min(1, distancia / this.creation.tilesize);
                         this.actualizarAlphaPortal(entity, Math.min(1, avance / 0.5));
                     }
                 },
@@ -2537,13 +2505,13 @@ export class GameScene extends Phaser.Scene {
         if (!esParedExteriorPortal(Number(portal.sprite.frame.name) + 1)) return;
 
         const bounds = portal.sprite.getBounds();
-        const margenLateral = this.tilesize * 0.5;
-        if (portalDir === 0) region.height += 8 * this.pixelmultiplier;
+        const margenLateral = this.creation.tilesize * 0.5;
+        if (portalDir === 0) region.height += 8 * this.creation.pixelmultiplier;
         if (portalDir === 1) {
             region.x = bounds.right - margenLateral;
             region.width += margenLateral;
         }
-        if (portalDir === 2) region.y += 4 * this.pixelmultiplier;
+        if (portalDir === 2) region.y += 4 * this.creation.pixelmultiplier;
         if (portalDir === 3) region.width = bounds.left + margenLateral - region.x;
     }
 
@@ -2551,13 +2519,13 @@ export class GameScene extends Phaser.Scene {
         this.tempstorage3 = box;
         let maskW = 5000;
         let maskH = 5000;
-        let maskX = this.offsetX;
-        let maskY = this.offsetY;
+        let maskX = this.creation.offsetX;
+        let maskY = this.creation.offsetY;
         switch (portalDir) {
-            case 0: maskH = portalY * this.tilesize - 23 * this.pixelmultiplier; break;
-            case 3: maskW = (portalX - 1) * this.tilesize; break;
-            case 2: maskY = portalY * this.tilesize - 13 * this.pixelmultiplier + this.offsetY; break;
-            case 1: maskX = portalX * this.tilesize + this.offsetX; break;
+            case 0: maskH = portalY * this.creation.tilesize - 23 * this.creation.pixelmultiplier; break;
+            case 3: maskW = (portalX - 1) * this.creation.tilesize; break;
+            case 2: maskY = portalY * this.creation.tilesize - 13 * this.creation.pixelmultiplier + this.creation.offsetY; break;
+            case 1: maskX = portalX * this.creation.tilesize + this.creation.offsetX; break;
         }
         const region = new Phaser.Geom.Rectangle(maskX, maskY, maskW, maskH);
         this.ajustarMascaraPortalPared(region, portalX, portalY, portalDir);
@@ -2586,14 +2554,14 @@ export class GameScene extends Phaser.Scene {
     private animateBPortalEntry(portalX: number, portalY: number, portalDir: number | undefined) {
         let maskW = 5000;
         let maskH = 5000;
-        let maskX = this.offsetX;
-        let maskY = this.offsetY;
+        let maskX = this.creation.offsetX;
+        let maskY = this.creation.offsetY;
         let speed = this.lindseyspeed;
         switch (portalDir) {
-            case 0: maskH = portalY * this.tilesize - 23 * this.pixelmultiplier; break;
-            case 1: maskX = portalX * this.tilesize + this.offsetX; break;
-            case 2: maskY = portalY * this.tilesize - 13 * this.pixelmultiplier + this.offsetY; break;
-            case 3: maskW = portalX * this.tilesize - this.tilesize; break;
+            case 0: maskH = portalY * this.creation.tilesize - 23 * this.creation.pixelmultiplier; break;
+            case 1: maskX = portalX * this.creation.tilesize + this.creation.offsetX; break;
+            case 2: maskY = portalY * this.creation.tilesize - 13 * this.creation.pixelmultiplier + this.creation.offsetY; break;
+            case 3: maskW = portalX * this.creation.tilesize - this.creation.tilesize; break;
         }
         const region = new Phaser.Geom.Rectangle(maskX, maskY, maskW, maskH);
         this.ajustarMascaraPortalPared(region, portalX, portalY, portalDir);
@@ -2633,13 +2601,13 @@ export class GameScene extends Phaser.Scene {
         if (copiaPortal) alphaPortalInicial = copiaPortal.alpha;
         const tween = this.tweens.add({
             targets: copia,
-            x: this.offsetX + portalX * 16 * this.pixelmultiplier,
-            y: this.offsetY + portalY * 16 * this.pixelmultiplier,
+            x: this.creation.offsetX + portalX * 16 * this.creation.pixelmultiplier,
+            y: this.creation.offsetY + portalY * 16 * this.creation.pixelmultiplier,
             duration: speed,
             ease: "Linear",
             onUpdate: () => {
                 const distancia = Math.abs(copia.x - inicioX) + Math.abs(copia.y - inicioY);
-                const avance = Math.min(1, distancia / this.tilesize);
+                const avance = Math.min(1, distancia / this.creation.tilesize);
                 const alpha = 1 - Math.max(0, (avance - 0.5) / 0.5);
                 copia.setAlpha(alphaInicial * alpha);
                 if (copiaPortal) copiaPortal.setAlpha(alphaPortalInicial * alpha);
@@ -2654,8 +2622,8 @@ export class GameScene extends Phaser.Scene {
         if (copiaPortal) {
             const tween2 = this.tweens.add({
                 targets: copiaPortal,
-                x: this.offsetX + portalX * 16 * this.pixelmultiplier,
-                y: this.offsetY + portalY * 16 * this.pixelmultiplier,
+                x: this.creation.offsetX + portalX * 16 * this.creation.pixelmultiplier,
+                y: this.creation.offsetY + portalY * 16 * this.creation.pixelmultiplier,
                 duration: this.lindseyspeed,
                 ease: "Linear",
 
@@ -2668,8 +2636,8 @@ export class GameScene extends Phaser.Scene {
         if (copiaSombra) {
             const tween3 = this.tweens.add({
                 targets: copiaSombra,
-                x: this.offsetX + portalX * 16 * this.pixelmultiplier - this.tilesize,
-                y: this.offsetY + portalY * 16 * this.pixelmultiplier - this.tilesize,
+                x: this.creation.offsetX + portalX * 16 * this.creation.pixelmultiplier - this.creation.tilesize,
+                y: this.creation.offsetY + portalY * 16 * this.creation.pixelmultiplier - this.creation.tilesize,
                 duration: this.lindseyspeed,
                 ease: "Linear",
 
@@ -2684,15 +2652,15 @@ export class GameScene extends Phaser.Scene {
     private animateEat(portalX: number, portalY: number, portalDir: number | undefined, dx: number, dy: number) {
         let maskW = 5000;
         let maskH = 5000;
-        let maskX = this.offsetX;
-        let maskY = this.offsetY;
+        let maskX = this.creation.offsetX;
+        let maskY = this.creation.offsetY;
         let speed = this.lindseyspeed;
 
         switch (portalDir) {
-            case 0: maskH = portalY * this.tilesize - 23 * this.pixelmultiplier; break;
-            case 1: maskX = portalX * this.tilesize + this.offsetX; break;
-            case 2: maskY = portalY * this.tilesize - 13 * this.pixelmultiplier + this.offsetY; break;
-            case 3: maskW = portalX * this.tilesize - this.tilesize; break;
+            case 0: maskH = portalY * this.creation.tilesize - 23 * this.creation.pixelmultiplier; break;
+            case 1: maskX = portalX * this.creation.tilesize + this.creation.offsetX; break;
+            case 2: maskY = portalY * this.creation.tilesize - 13 * this.creation.pixelmultiplier + this.creation.offsetY; break;
+            case 3: maskW = portalX * this.creation.tilesize - this.creation.tilesize; break;
         }
         const region = new Phaser.Geom.Rectangle(maskX, maskY, maskW, maskH);
         if (!this.tempstorage2a) { console.log("fuck you"); return; }
@@ -2716,13 +2684,13 @@ export class GameScene extends Phaser.Scene {
         if (copiaPortal) alphaPortalInicial = copiaPortal.alpha;
         const tween = this.tweens.add({
             targets: maskShape,
-            x: maskShape.x + dx * this.tilesize,
-            y: maskShape.y + dy * this.tilesize,
+            x: maskShape.x + dx * this.creation.tilesize,
+            y: maskShape.y + dy * this.creation.tilesize,
             duration: speed,
             ease: "Linear",
             onUpdate: () => {
                 const distancia = Math.abs(maskShape.x - inicioX) + Math.abs(maskShape.y - inicioY);
-                const avance = Math.min(1, distancia / this.tilesize);
+                const avance = Math.min(1, distancia / this.creation.tilesize);
                 const alpha = 1 - Math.max(0, (avance - 0.5) / 0.5);
                 copia.setAlpha(alphaInicial * alpha);
                 if (copiaPortal) copiaPortal.setAlpha(alphaPortalInicial * alpha);
@@ -2746,8 +2714,8 @@ export class GameScene extends Phaser.Scene {
             maskFilter2.autoUpdate = true;
             const tween2 = this.tweens.add({
                 targets: maskShape2,
-                x: maskShape2.x + dx * this.tilesize,
-                y: maskShape2.y + dy * this.tilesize,
+                x: maskShape2.x + dx * this.creation.tilesize,
+                y: maskShape2.y + dy * this.creation.tilesize,
                 duration: this.lindseyspeed,
                 ease: "Linear",
 
@@ -2769,8 +2737,8 @@ export class GameScene extends Phaser.Scene {
             maskFilter3.autoUpdate = true;
             const tween3 = this.tweens.add({
                 targets: maskShape3,
-                x: maskShape3.x + dx * this.tilesize,
-                y: maskShape3.y + dy * this.tilesize,
+                x: maskShape3.x + dx * this.creation.tilesize,
+                y: maskShape3.y + dy * this.creation.tilesize,
                 duration: this.lindseyspeed,
                 ease: "Linear",
 
@@ -2827,20 +2795,20 @@ export class GameScene extends Phaser.Scene {
         const animation = this.getLindseyAnimation(facing);
         let speed = this.lindseyspeed;
 
-        const copy = this.add.sprite(this.offsetX + startX * 16 * this.pixelmultiplier, this.offsetY + startY * 16 * this.pixelmultiplier, "lindsey", 0).setOrigin(16, 29).setScale(this.pixelmultiplier).setDepth(2 * startY + 1.1);
+        const copy = this.add.sprite(this.creation.offsetX + startX * 16 * this.creation.pixelmultiplier, this.creation.offsetY + startY * 16 * this.creation.pixelmultiplier, "lindsey", 0).setOrigin(16, 29).setScale(this.creation.pixelmultiplier).setDepth(2 * startY + 1.1);
         copy.play(animation);
         const inicioX = copy.x;
         const inicioY = copy.y;
 
         let maskW = 5000;
         let maskH = 5000;
-        let maskX = this.offsetX;
-        let maskY = this.offsetY;
+        let maskX = this.creation.offsetX;
+        let maskY = this.creation.offsetY;
         switch (portalDir) {
-            case 0: maskH = portalY * this.pixelmultiplier * 16 - 23 * this.pixelmultiplier; break;
-            case 1: maskX = portalX * this.pixelmultiplier * 16 + this.offsetX; break;
-            case 2: maskY = portalY * this.pixelmultiplier * 16 - 19 * this.pixelmultiplier + this.offsetY; break;
-            case 3: maskW = portalX * this.pixelmultiplier * 16 - 16 * this.pixelmultiplier; break;
+            case 0: maskH = portalY * this.creation.pixelmultiplier * 16 - 23 * this.creation.pixelmultiplier; break;
+            case 1: maskX = portalX * this.creation.pixelmultiplier * 16 + this.creation.offsetX; break;
+            case 2: maskY = portalY * this.creation.pixelmultiplier * 16 - 19 * this.creation.pixelmultiplier + this.creation.offsetY; break;
+            case 3: maskW = portalX * this.creation.pixelmultiplier * 16 - 16 * this.creation.pixelmultiplier; break;
         }
         const region = new Phaser.Geom.Rectangle(maskX, maskY, maskW, maskH);
         this.ajustarMascaraPortalPared(region, portalX, portalY, portalDir);
@@ -2853,13 +2821,13 @@ export class GameScene extends Phaser.Scene {
 
         const tween = this.tweens.add({
             targets: copy,
-            x: this.offsetX + portalX * 16 * this.pixelmultiplier,
-            y: this.offsetY + portalY * 16 * this.pixelmultiplier,
+            x: this.creation.offsetX + portalX * 16 * this.creation.pixelmultiplier,
+            y: this.creation.offsetY + portalY * 16 * this.creation.pixelmultiplier,
             duration: speed,
             ease: "Linear",
             onUpdate: () => {
                 const distancia = Math.abs(copy.x - inicioX) + Math.abs(copy.y - inicioY);
-                const avance = Math.min(1, distancia / this.tilesize);
+                const avance = Math.min(1, distancia / this.creation.tilesize);
                 copy.setAlpha(1 - Math.max(0, (avance - 0.5) / 0.5));
             },
 
@@ -2877,10 +2845,10 @@ export class GameScene extends Phaser.Scene {
         let maskW = 5000;
         let maskH = 5000;
         switch (portalDir) {
-            case 0: maskH = portalY * this.pixelmultiplier * 16 - 23 * this.pixelmultiplier + this.offsetY; break;
-            case 1: maskX = portalX * this.pixelmultiplier * 16 + this.offsetX; break;
-            case 2: maskY = portalY * this.pixelmultiplier * 16 - 19 * this.pixelmultiplier + this.offsetY; break;
-            case 3: maskW = (portalX - 1) * this.tilesize + this.offsetX; break;
+            case 0: maskH = portalY * this.creation.pixelmultiplier * 16 - 23 * this.creation.pixelmultiplier + this.creation.offsetY; break;
+            case 1: maskX = portalX * this.creation.pixelmultiplier * 16 + this.creation.offsetX; break;
+            case 2: maskY = portalY * this.creation.pixelmultiplier * 16 - 19 * this.creation.pixelmultiplier + this.creation.offsetY; break;
+            case 3: maskW = (portalX - 1) * this.creation.tilesize + this.creation.offsetX; break;
         }
         const region = new Phaser.Geom.Rectangle(maskX, maskY, maskW, maskH);
         this.ajustarMascaraPortalPared(region, portalX, portalY, portalDir);
@@ -2946,11 +2914,11 @@ export class GameScene extends Phaser.Scene {
             entity.portal = oldEntity.portal;
 
             entity.sprite.setPosition(
-                this.offsetX + entity.x * this.tilesize,
-                this.offsetY + entity.y * this.tilesize
+                this.creation.offsetX + entity.x * this.creation.tilesize,
+                this.creation.offsetY + entity.y * this.creation.tilesize
             );
             if (entity.shadow) {
-                entity.shadow.setPosition(this.offsetX + entity.x * this.tilesize - this.tilesize, this.offsetY + entity.y * this.tilesize - this.tilesize);
+                entity.shadow.setPosition(this.creation.offsetX + entity.x * this.creation.tilesize - this.creation.tilesize, this.creation.offsetY + entity.y * this.creation.tilesize - this.creation.tilesize);
             }
             this.updateEntityDepth(entity);
             this.actualizarPortal(entity);
@@ -3004,29 +2972,29 @@ export class GameScene extends Phaser.Scene {
         const inicioY = player.sprite.y;
         this.playerTween = this.tweens.add({
             targets: player.sprite,
-            x: this.offsetX + player.x * 16 * this.pixelmultiplier,
-            y: this.offsetY + player.y * 16 * this.pixelmultiplier,
+            x: this.creation.offsetX + player.x * 16 * this.creation.pixelmultiplier,
+            y: this.creation.offsetY + player.y * 16 * this.creation.pixelmultiplier,
             duration: speed,
             ease: "Linear",
             onUpdate: () => {
                 if (this.playerPortalMask) {
                     const distancia = Math.abs(player.sprite.x - inicioX) + Math.abs(player.sprite.y - inicioY);
-                    const avance = Math.min(1, distancia / this.tilesize);
+                    const avance = Math.min(1, distancia / this.creation.tilesize);
                     this.actualizarAlphaPortal(player, Math.min(1, avance / 0.5));
                 }
                 if (this.playerPortalMask2) {
                     const distancia = Math.abs(player.sprite.x - inicioX) + Math.abs(player.sprite.y - inicioY);
-                    const avance = Math.min(1, distancia / this.tilesize);
+                    const avance = Math.min(1, distancia / this.creation.tilesize);
                     this.actualizarAlphaPortal(player, Math.min(1, avance / 0.5));
                 }
                 if (this.playerPortalMask3) {
                     const distancia = Math.abs(player.sprite.x - inicioX) + Math.abs(player.sprite.y - inicioY);
-                    const avance = Math.min(1, distancia / this.tilesize);
+                    const avance = Math.min(1, distancia / this.creation.tilesize);
                     this.actualizarAlphaPortal(player, Math.min(1, avance / 0.5));
                 }
                 if (this.playerPortalMask4) {
                     const distancia = Math.abs(player.sprite.x - inicioX) + Math.abs(player.sprite.y - inicioY);
-                    const avance = Math.min(1, distancia / this.tilesize);
+                    const avance = Math.min(1, distancia / this.creation.tilesize);
                     this.actualizarAlphaPortal(player, Math.min(1, avance / 0.5));
                 }
             },
@@ -3127,19 +3095,19 @@ export class GameScene extends Phaser.Scene {
         const player = this.entities.find(entity => entity.type === "player");
         if (!player) return;
         if (this.entrySound) this.entrySound.play();
-        const finalX = this.offsetX + player.x * this.tilesize;
-        const finalY = this.offsetY + player.y * this.tilesize;
+        const finalX = this.creation.offsetX + player.x * this.creation.tilesize;
+        const finalY = this.creation.offsetY + player.y * this.creation.tilesize;
         let startY: number;
         let maskShape: Phaser.GameObjects.Rectangle;
         let maskFilter: any;
         let speed: number;
-        if (this.community == true) { startY = finalY - 4 * this.tilesize; speed = this.lindseyspeed * 3 }
-        else { startY = finalY + 3 * this.tilesize; speed = this.lindseyspeed * 3 }
+        if (this.community == true) { startY = finalY - 4 * this.creation.tilesize; speed = this.lindseyspeed * 3 }
+        else { startY = finalY + 3 * this.creation.tilesize; speed = this.lindseyspeed * 3 }
         player.sprite.setPosition(finalX, startY);
         player.sprite.setDepth(2 * player.y);
         if (this.community == false) {
             this.updateEntityDepth(player);
-            const region = new Phaser.Geom.Rectangle(0, 0, this.scale.width, this.scale.height - 6 * this.pixelmultiplier);
+            const region = new Phaser.Geom.Rectangle(0, 0, this.scale.width, this.scale.height - 6 * this.creation.pixelmultiplier);
             const masks = Phaser.Actions.AddMaskShape(player.sprite, {
                 shape: "rectangle",
                 region: region
@@ -3199,7 +3167,7 @@ export class GameScene extends Phaser.Scene {
         this.inputBuffer = "";
         player.sprite.play("lindsey-up");
         const finalX = flag.sprite.x;
-        const finalY = flag.sprite.y - this.tilesize * 3;
+        const finalY = flag.sprite.y - this.creation.tilesize * 3;
         const maskY = flag.sprite.getTopLeft().y;
         const region = new Phaser.Geom.Rectangle(
             0, maskY, this.scale.width, this.scale.height - maskY
@@ -3325,12 +3293,6 @@ export class GameScene extends Phaser.Scene {
         this.firedEmitters = [];
         this.finishinglevel = false;
         this.dead = false;
-        if (this.cache.audio.exists("game-entrar")) {
-            this.entrySound = this.sound.add("game-entrar", {
-                volume: 0.4 * this.volumenEfectos,
-                loop: false
-            });
-        }
 
         this.qKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.Q);
         this.rKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.R);
@@ -3341,7 +3303,16 @@ export class GameScene extends Phaser.Scene {
         this.sKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.S);
         this.dKey = this.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.D);
 
-        //MORE TEST STUFF
+        this.cursors = this.input.keyboard!.createCursorKeys();
+
+        if (this.cache.audio.exists("game-entrar")) {
+            this.entrySound = this.sound.add("game-entrar", {
+                volume: 0.4 * this.volumenEfectos,
+                loop: false
+            });
+        }
+
+        // Find level based off of id if not in test mode
 
         this.community = true;
         let level: GameTypeLevel = [];
@@ -3392,413 +3363,20 @@ export class GameScene extends Phaser.Scene {
             }
         }
 
-        //CALCULO DE MEDIDAS
+        this.doUI();
 
-        this.boardRows = 0;
-        this.boardColumns = 0;
+        this.creation = new GameObjectCreate(this, level, this.findPair);
+        const things = this.creation.create();
+        this.entities = things.entities;
+        this.pits = things.pits;
 
-        for (let i = 0; i < level.length; i++) {
-            const x = level[i][1];
-            const y = level[i][2];
-
-            if (x + 1 > this.boardColumns) {
-                this.boardColumns = x + 1;
-            }
-
-            if (y + 1 > this.boardRows) {
-                this.boardRows = y + 1;
-            }
-        }
-
-        const margen = 12;
-        const columnas = this.boardColumns;
-        const filas = this.boardRows;
-        const anchoDisponible = this.scale.width - margen * 2;
-        const altoDisponible = this.scale.height - this.altoBarra - margen * 2;
-        const extraSuperior = 8;
-        this.pixelmultiplier = Math.min(3.33, anchoDisponible / (columnas * 16), altoDisponible / (filas * 16 + extraSuperior));
-        this.tilesize = 16 * this.pixelmultiplier;
-        const anchoTablero = columnas * this.tilesize;
-        const altoTablero = filas * this.tilesize;
-        const extra = extraSuperior * this.pixelmultiplier;
-        this.offsetX = (this.scale.width - anchoTablero) / 2 + this.tilesize;
-        this.offsetY = this.altoBarra + margen + (altoDisponible - altoTablero - extra) / 2 + extra + this.tilesize;
-
-        //creacion de entidades
-
-        for (let i = 0; i < level.length; i++) {
-            const data = level[i];
-
-            const type = data[0];
-            const x = data[1];
-            const y = data[2];
-            const dir = data[3];
-            const portal = data[4];
-            const variant = data[6];
-
-            const px = this.offsetX + x * this.tilesize;
-            const py = this.offsetY + y * this.tilesize;
-
-            // create entity from level entity info depending on type
-            let entity: Entity | undefined;
-
-            switch (type) {
-                case "player":
-                    entity = {
-                        type: "player",
-                        x: x,
-                        y: y,
-                        z: 0,
-                        id: i,
-                        dir: dir,
-                        links: [],
-                        pushable: false,
-                        sprite: this.add.sprite(px, py, "lindsey", 0).setDisplayOrigin(16, 29).setScale(this.pixelmultiplier)
-                    };
-                    break;
-
-                case "exit":
-                    entity = {
-                        type: "wall",
-                        x: x,
-                        y: y,
-                        z: 0,
-                        id: i,
-                        dir: dir,
-                        links: [],
-                        pushable: false,
-                        secret: "flag",
-                        sprite: this.add.sprite(px, py, "door", 0).setOrigin(1, 1).setScale(this.pixelmultiplier)
-                    };
-                    break;
-
-                case "box":
-                    entity = {
-                        type: "box",
-                        x: x,
-                        y: y,
-                        z: 0,
-                        id: i,
-                        dir: dir,
-                        links: [],
-                        pushable: true,
-                        sprite: this.add.sprite(px, py, "newbox", 0).setOrigin(1, 1).setScale(this.pixelmultiplier),
-                        shadow: this.add.sprite(px - this.tilesize, py - this.tilesize, "boxshadow", 0).setOrigin(0, 0).setScale(this.pixelmultiplier)
-                    };
-                    break;
-
-                case "mirror":
-                    let mirrorFrame = 4;
-                    switch (dir) {
-                        case 1: mirrorFrame = 5; break;
-                        case 2: mirrorFrame = 2; break;
-                        case 3: mirrorFrame = 3; break;
-                    }
-                    entity = {
-                        type: "mirror",
-                        x: x,
-                        y: y,
-                        z: 0,
-                        id: i,
-                        dir: dir,
-                        links: [],
-                        pushable: true,
-                        sprite: this.add.sprite(px, py, "tileset-fogo", mirrorFrame).setOrigin(1, 1).setScale(this.pixelmultiplier)
-                    };
-                    break;
-
-                case "laserEmissor":
-                    let emitterFrame = 10;
-                    switch (dir) {
-                        case 1: emitterFrame = 13; break;
-                        case 2: emitterFrame = 11; break;
-                        case 3: emitterFrame = 12; break;
-                    }
-                    entity = {
-                        type: "laserEmissor",
-                        x: x,
-                        y: y,
-                        z: 0,
-                        id: i,
-                        dir: dir,
-                        emitting: dir,
-                        links: [],
-                        pushable: true,
-                        sprite: this.add.sprite(px, py, "tileset-fogo", emitterFrame).setOrigin(1, 1).setScale(this.pixelmultiplier)
-                    };
-                    break;
-
-                case "laserReciever":
-                    let recieverFrame = 27;
-                    switch (dir) {
-                        case 1: recieverFrame = 30; break;
-                        case 2: recieverFrame = 28; break;
-                        case 3: recieverFrame = 29; break;
-                    }
-                    entity = {
-                        type: "laserReciever",
-                        x: x,
-                        y: y,
-                        z: 0,
-                        id: i,
-                        dir: dir,
-                        links: [],
-                        pushable: true,
-                        sprite: this.add.sprite(px, py, "tileset-fogo", recieverFrame).setOrigin(1, 1).setScale(this.pixelmultiplier)
-                    };
-                    break;
-
-                case "goal":
-                    entity = {
-                        type: "goal",
-                        x: x,
-                        y: y,
-                        z: 0,
-                        id: i,
-                        links: [],
-                        pushable: false,
-                        sprite: this.add.sprite(px, py, "tileset-fogo", 1).setOrigin(1, 1).setScale(this.pixelmultiplier)
-                    };
-                    break;
-
-                case "wall":
-                    if (variant >= 16 && variant <= 24) {
-                        entity = {
-                            type: "wall",
-                            x: x,
-                            y: y,
-                            z: 0,
-                            id: i,
-                            links: [],
-                            pushable: false,
-                            sprite: this.add.sprite(px, py, "tileset-fogo", variant - 1).setOrigin(1, 1).setScale(this.pixelmultiplier)
-                        };
-                    }
-
-                    if (variant === 39) {
-                        entity = {
-                            type: "wall",
-                            x: x,
-                            y: y,
-                            z: 0,
-                            id: i,
-                            links: [],
-                            pushable: false,
-                            sprite: this.add.sprite(px, py, "spritestall", 1).setOrigin(1, 1).setScale(this.pixelmultiplier),
-                            shadow: this.add.sprite(px - this.tilesize, py - this.tilesize, "wallshadow", 0).setOrigin(0, 0).setScale(this.pixelmultiplier)
-                        };
-                    }
-
-                    if (variant === 64) {
-                        entity = {
-                            type: "wall",
-                            x: x,
-                            y: y,
-                            z: 0,
-                            id: i,
-                            links: [],
-                            pushable: false,
-                            sprite: this.add.sprite(px, py, "spritestall", 3).setOrigin(1, 1).setScale(this.pixelmultiplier),
-                            shadow: this.add.sprite(px - this.tilesize, py - this.tilesize, "wallshadow2", 0).setOrigin(0, 0).setScale(this.pixelmultiplier)
-                        };
-                    }
-                    break;
-
-                case "machine":
-                    let machineFrame = 0;
-
-                    switch (variant) {
-                        case 33:
-                            machineFrame = 4;
-                            break;
-
-                        case 34:
-                            machineFrame = 5;
-                            break;
-
-                        case 41:
-                            machineFrame = 2;
-                            break;
-
-                        case 43:
-                            machineFrame = 6;
-                            break;
-
-                        case 44:
-                            machineFrame = 7;
-                            break;
-
-                        case 45:
-                            machineFrame = 8;
-                            break;
-
-                        case 46:
-                            machineFrame = 9;
-                            break;
-
-                        case 47:
-                            machineFrame = 10;
-                            break;
-                    }
-
-                    entity = {
-                        type: "wall",
-                        x: x,
-                        y: y,
-                        z: 0,
-                        id: i,
-                        links: [],
-                        pushable: false,
-                        sprite: this.add.sprite(px, py, "spritestall", machineFrame).setOrigin(1, 1).setScale(this.pixelmultiplier)
-                    };
-
-                    if (variant === 33) {
-                        entity.shadow = this.add.sprite(px - this.tilesize, py - this.tilesize, "sewingshadow", 0).setOrigin(0, 0).setScale(this.pixelmultiplier);
-                    }
-
-                    if (variant === 41) {
-                        entity.shadow = this.add.sprite(px - this.tilesize, py - this.tilesize, "boxshadow", 0).setOrigin(0, 0).setScale(this.pixelmultiplier);
-                    }
-
-                    if (variant === 46) {
-                        entity.shadow = this.add.sprite(px - this.tilesize, py - this.tilesize, "printershadow", 0).setOrigin(0, 0).setScale(this.pixelmultiplier);
-                    }
-
-                    break;
-
-                case "raisedfloor":
-                    entity = {
-                        type: "raisedfloor",
-                        x: x,
-                        y: y,
-                        z: 0,
-                        id: i,
-                        links: [],
-                        pushable: false,
-                        sprite: this.add.sprite(px, py, "tileset-fogo", 69).setOrigin(1, 1).setScale(this.pixelmultiplier)
-                    };
-                    break;
-
-                case "water":
-                    this.pits.push({
-                        x: x,
-                        y: y,
-                    });
-                    break;
-            }
-
-            if (entity) {
-                if (portal !== -1) {
-                    entity.portal = portal;
-                }
-                this.entities.push(entity);
-                entity.initialDisplayOriginY = entity.sprite.displayOriginY;
-            }
-        }
-
-        for (let y = 0; y < this.boardRows; y++) {
-            for (let x = 0; x < this.boardColumns; x++) {
-                if (!this.pits.find(pit => (pit.x === x && pit.y === y))) {
-                    this.add.sprite(this.offsetX + x * this.tilesize, this.offsetY + y * this.tilesize, "tileset-fogo", 14).setOrigin(1, 1).setScale(this.pixelmultiplier).setDepth(y - (1 * this.boardRows) - 0.1);
-                }
-            }
-        }
-
-        for (let i = 0; i < level.length; i++) {
-            const link = level[i][5]
-            this.assignlink(link, i);
-        }
-
-        this.assignportalcolors();
-
-        for (let i = 0; i < this.entities.length; i++) {
-            const entity = this.entities[i];
+        for (const entity of this.entities) {
             this.actualizarPortal(entity);
-
-            let texturaOutline = "";
-            if (entity.type === "laserEmissor") texturaOutline = "laserOutlineSender";
-            if (entity.type === "laserReciever") texturaOutline = "laserOutlineReceiver";
-
-            if (texturaOutline !== "") {
-                const outline = this.add.image(entity.sprite.x, entity.sprite.y, texturaOutline);
-                outline.setCrop(15, 15, 18, 11);
-                outline.setOrigin(24 / outline.width, 24 / outline.height);
-                outline.setScale(this.pixelmultiplier);
-                outline.setPosition(
-                    entity.sprite.x - 8 * this.pixelmultiplier,
-                    entity.sprite.y - 8 * this.pixelmultiplier
-                );
-                if (entity.dir !== undefined) outline.setAngle(entity.dir * 90);
-                outline.setVisible(false);
-                entity.outline = outline;
-            }
+            this.dropGrav(entity.id);
             this.updateEntityDepth(entity);
         }
 
-        for (let y = 0; y < this.boardRows; y++) { // add walls for pit edges
-            for (let x = 0; x < this.boardColumns; x++) {
-                if (this.pits.find(pit => pit.x === x && pit.y === y)) {
-                    if (!this.pits.find(pit => pit.x === x && pit.y === y + 1)) {
-                        this.entities.push({
-                            type: "wall",
-                            x: x,
-                            y: y + 1,
-                            z: -1,
-                            links: [],
-                            pushable: false,
-                            sprite: this.add.sprite(x, y, "tileset-fogo", 71).setOrigin(1, 1).setScale(this.pixelmultiplier)
-                        })
-                    }
-                    if (!this.pits.find(pit => pit.x === x && pit.y === y - 1)) {
-                        this.entities.push({
-                            type: "wall",
-                            x: x,
-                            y: y - 1,
-                            z: -1,
-                            links: [],
-                            pushable: false,
-                            sprite: this.add.sprite(x, y, "tileset-fogo", 71).setOrigin(1, 1).setScale(this.pixelmultiplier)
-                        })
-                    }
-                    if (!this.pits.find(pit => pit.x === x + 1 && pit.y === y)) {
-                        this.entities.push({
-                            type: "wall",
-                            x: x + 1,
-                            y: y,
-                            z: -1,
-                            links: [],
-                            pushable: false,
-                            sprite: this.add.sprite(x, y, "tileset-fogo", 71).setOrigin(1, 1).setScale(this.pixelmultiplier)
-                        })
-                    }
-                    if (!this.pits.find(pit => pit.x === x - 1 && pit.y === y)) {
-                        this.entities.push({
-                            type: "wall",
-                            x: x - 1,
-                            y: y,
-                            z: -1,
-                            links: [],
-                            pushable: false,
-                            sprite: this.add.sprite(x, y, "tileset-fogo", 71).setOrigin(1, 1).setScale(this.pixelmultiplier)
-                        })
-                    }
-                }
-            }
-        }
-
-        this.cursors = this.input.keyboard!.createCursorKeys();
-
-        this.doUI();
-
         this.laserFunction();
-        this.laserFunction();
-        if (this.cache.audio.exists("game-empujar")) {
-            this.pushSound = this.sound.add("game-empujar", {
-                volume: 0,
-                loop: true
-            });
-        }
-        this.cargandoNivel = false;
         this.checkLogicStates();
         while (this.checkTickLooping() === 0) {
             this.laserFunction();
@@ -3809,10 +3387,16 @@ export class GameScene extends Phaser.Scene {
             }
         }
         this.laserFunction();
-        for (const entity of this.entities) {
-            this.updateEntityDepth(entity);
-        }
         this.flagCheck();
+
+        if (this.cache.audio.exists("game-empujar")) {
+            this.pushSound = this.sound.add("game-empujar", {
+                volume: 0,
+                loop: true
+            });
+        }
+
+        this.cargandoNivel = false;
         this.sonidosPreparados = true;
         this.animateEntrance();
         if (this.lindseyDeath()) {

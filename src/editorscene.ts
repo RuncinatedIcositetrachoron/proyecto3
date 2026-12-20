@@ -355,7 +355,7 @@ export class EditorScene extends Phaser.Scene {
     this.preparation = new GamePrepare(this);
     this.preparation.prepareEditor();
     this.load.spritesheet("iconosTransformacion", "./assets/iconos-transformacion.png", { frameWidth: 20, frameHeight: 20 });
-    this.load.spritesheet("editorTiles", "./tileset.png", {
+    this.load.spritesheet("editorTiles", "assets/tileset.png", {
       frameWidth: this.tileGraphicSize,
       frameHeight: this.tileGraphicSize
     });
