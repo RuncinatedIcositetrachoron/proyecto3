@@ -1,10 +1,11 @@
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // This file stores/preloads all the assets that the game will use, be that text, sound, images,                              //
-// and also it creates all animations with those assets it loaded. Basically it prepares everything that will be used in-game //      //
+// and also it creates all animations with those assets it loaded. Basically it prepares everything that will be used in-game //
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 import Phaser from "phaser";
 import { COLORES_PORTALES } from "../portales.ts";
+import type { TutorialNivel } from "./gameUI.ts";
 
 export class GamePrepare {
     private scene: Phaser.Scene;
@@ -206,6 +207,63 @@ export class GamePrepare {
         ["Exit", "Salir"],
         ["Loading level...", "Cargando nivel..."],
         ["Could not load the official level:\n\n", "No se pudo cargar el nivel oficial:\n\n"]
+    ];
+
+    public tutoriales: TutorialNivel[] = [
+        {
+            nivel: 1,
+            nombre: "Footwork",
+            partes: [["Use", "arrows", "or", "WASD", "to move"], ["Usá", "arrows", "o", "WASD", "para moverte"]],
+            movimientos: 3
+        },
+        {
+            nivel: 2,
+            nombre: "Umbrella",
+            partes: [["Push boxes to block lasers."], ["Empujá cajas para bloquear los láseres."]],
+            movimientos: 6
+        },
+        {
+            nivel: 3,
+            nombre: "Deflect",
+            partes: [["Mirrors reflect lasers."], ["Los espejos reflejan láseres."]],
+            movimientos: 5
+        },
+        {
+            nivel: 5,
+            nombre: "Glint",
+            partes: [["Activate all receivers simultaneously to open the door."], ["Activá todos los receptores a la vez para abrir la puerta."]],
+            movimientos: 8
+        },
+        {
+            nivel: 18,
+            nombre: "Contact",
+            partes: [["Pressure plates need weight to activate their linked emitter."], ["Las placas de presión necesitan peso para activar el emisor conectado."]],
+            movimientos: 8
+        },
+        {
+            nivel: 28,
+            nombre: "Cover",
+            partes: [["Some emitters and receivers can be pushed."], ["Algunos emisores y receptores se pueden empujar."]],
+            movimientos: 7
+        },
+        {
+            nivel: 34,
+            nombre: "Transit",
+            partes: [["Enter a portal from the front to emerge from the other one."], ["Entrá por el frente de un portal para salir por el otro."]],
+            movimientos: 8
+        },
+        {
+            nivel: 52,
+            nombre: "Breach",
+            partes: [["Some portals need pressure plates to activate."], ["Algunos portales necesitan placas de presión para activarse."]],
+            movimientos: 8
+        },
+        {
+            nivel: 67,
+            nombre: "Slide",
+            partes: [["Portals on boxes can be moved."], ["Los portales sobre cajas se pueden mover."]],
+            movimientos: 8
+        }
     ];
 
     private loadSprites() {
