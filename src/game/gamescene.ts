@@ -250,6 +250,7 @@ export class GameScene extends Phaser.Scene {
     private tempstorage3: Entity | undefined;
     private movenumber: Boolean = false;
     private pushing: Boolean = false;
+    private holdBufferOpen: boolean = false;
     private coyotewindow: boolean = false;
     private coyoteId: number = 0;
     private currentMoveDirection: string = "";
@@ -276,7 +277,6 @@ export class GameScene extends Phaser.Scene {
     private preparation!: GamePrepare;
     private creation!: GameObjectCreate;
     private inputs!: GameInputs;
-    private cursors!: Phaser.Types.Input.Keyboard.CursorKeys;
     private nivelDescargado: any = null;
     private saliendoDelNivel = false;
     private finishinglevel: any;
@@ -600,6 +600,7 @@ export class GameScene extends Phaser.Scene {
         this.menuup = 0;
         this.playerMoving = false;
         this.inputBuffer = "";
+        this.holdBufferOpen = false;
         const transition = this.scene.get("transition") as TransitionScene;
         transition.changeScene(this.sys.settings.key, this.escenaAnterior);
     }
@@ -725,6 +726,7 @@ export class GameScene extends Phaser.Scene {
         if (this.menuup == 2) {
             this.menuup = 0;
             this.inputBuffer = "";
+            this.holdBufferOpen = false;
             this.tweens.killTweensOf(this.ui.pantallaMuerte);
             this.ui.pantallaMuerte.setVisible(false).setAlpha(0);
             this.ui.ayudaMovimiento.setVisible(
@@ -2268,6 +2270,7 @@ export class GameScene extends Phaser.Scene {
             if (this.lindseyDeath()) {
                 this.menuup = 2;
                 this.inputBuffer = "";
+                this.holdBufferOpen = false;
                 this.ui.ayudaMovimiento.setVisible(false);
                 this.dead = true;
                 this.time.delayedCall(40, () => {
@@ -2380,6 +2383,7 @@ export class GameScene extends Phaser.Scene {
         player.dir = facing;
         this.playerMoving = true;
         this.inputBuffer = "";
+        this.holdBufferOpen = false;
         this.stopPushSound();
 
         player.sprite.stop();
@@ -2391,6 +2395,7 @@ export class GameScene extends Phaser.Scene {
             player.sprite.setTexture("lindseyi", facing);
             player.sprite.play("lindseyi" + facing);
             this.playerMoving = false;
+            this.holdBufferOpen = false;
         }
         );
         return false;
@@ -2873,6 +2878,7 @@ export class GameScene extends Phaser.Scene {
 
         this.playerMoving = false;
         this.inputBuffer = "";
+        this.holdBufferOpen = false;
 
         this.dead = false;
         this.stopDeadSound();
@@ -2926,6 +2932,7 @@ export class GameScene extends Phaser.Scene {
         else this.stopPushSound();
 
         this.playerMoving = true;
+        this.holdBufferOpen = false;
         player.sprite.stop();
         player.sprite.setTexture("lindseyi", facing);
         player.sprite.play(animation);
@@ -2937,6 +2944,12 @@ export class GameScene extends Phaser.Scene {
         this.time.delayedCall(90, () => {
             if (this.coyoteId === esteCoyote) {
                 this.coyotewindow = false;
+            }
+        });
+        
+        this.time.delayedCall(200, () => {
+            if (this.playerMoving) {
+                this.holdBufferOpen = true;
             }
         });
 
@@ -3044,6 +3057,7 @@ export class GameScene extends Phaser.Scene {
 
                 this.tempstorage3 = undefined;
                 this.playerMoving = false;
+                this.holdBufferOpen = false;
                 this.playerTween = undefined;
                 if (this.pushing && this.inputBuffer === "") {
                     this.stopPushSound();
@@ -3280,7 +3294,8 @@ export class GameScene extends Phaser.Scene {
             direction => this.changeCoyoteDir(direction),
             () => this.toggleMovenumber(),
             () => this.playerMoving,
-            () => this.menuup
+            () => this.menuup,
+            () => this.holdBufferOpen
         );
 
         // Find level based off of id if not in test mode
@@ -3380,10 +3395,6 @@ export class GameScene extends Phaser.Scene {
         }
     }
 
-    //////////////////////////////
-    //INPUT HANDLING STARTS HERE//
-    //////////////////////////////
-
     private doMovement(direction: string) {
         this.currentMoveDirection = direction;
         this.movimientoConPortal = false;
@@ -3477,7 +3488,7 @@ export class GameScene extends Phaser.Scene {
     }
 
     update() {
-        if (this.saliendoDelNivel || this.cargandoNivel || !this.cursors) return;
+        if (this.saliendoDelNivel || this.cargandoNivel) return;
         this.actualizarLaserOutlines();
         this.inputBuffer = this.inputs.doInput(this.inputBuffer);
     }

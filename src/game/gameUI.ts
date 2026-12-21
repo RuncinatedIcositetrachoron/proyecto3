@@ -1,7 +1,6 @@
 /////////////////////////////////////////////////////////////////////////////////////////////
 // This file creates the top bar, tutorials, and pause menu                                //
 // Basically everything that goes around the gameplay but isn't directly part of it        //
-// So it doesn't need to import anything from gamescene, it just inherits a few parameters //
 /////////////////////////////////////////////////////////////////////////////////////////////
 
 import Phaser from "phaser";

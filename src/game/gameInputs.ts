@@ -1,3 +1,8 @@
+/////////////////////////////////////////////////////////////////////////////////////////////////
+// This file checks for player inputs and runs the necessary functions based on that           //
+// It isn't actually doing any processing, it only reads inputs and runs one or two functions. //
+/////////////////////////////////////////////////////////////////////////////////////////////////
+
 import Phaser from "phaser";
 
 export class GameInputs {
@@ -29,6 +34,7 @@ export class GameInputs {
     private toggleMovenumber: () => void;
     private getPlayerMoving: () => boolean;
     private getMenuState: () => number;
+    private getHoldBufferOpen: () => boolean;
 
     constructor(
         scene: Phaser.Scene,
@@ -40,7 +46,8 @@ export class GameInputs {
         changeCoyoteDir: (direction: string) => boolean,
         toggleMovenumber: () => void,
         getPlayerMoving: () => boolean,
-        getMenuState: () => number
+        getMenuState: () => number,
+        getHoldBufferOpen: () => boolean
     ) {
 
         this.doMovement = doMovement;
@@ -52,6 +59,7 @@ export class GameInputs {
         this.toggleMovenumber = toggleMovenumber;
         this.getPlayerMoving = getPlayerMoving;
         this.getMenuState = getMenuState;
+        this.getHoldBufferOpen = getHoldBufferOpen;
 
         this.cursors = scene.input.keyboard!.createCursorKeys();
         this.rKey = scene.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.R);
@@ -118,14 +126,6 @@ export class GameInputs {
 
         if (this.getMenuState() === 0) {
 
-            if (inputBuffer !== "") {
-                this.toggleMovenumber();
-                this.doMovement(inputBuffer);
-                inputBuffer = "";
-                console.log (5);
-                return inputBuffer;
-            }
-
             if (this.getPlayerMoving() === true) {
                 let nuevaDireccion = "";
                 if (this.izquierdaNueva) {
@@ -142,12 +142,11 @@ export class GameInputs {
                 }
                 if (nuevaDireccion !== "") {
                     if (this.changeCoyoteDir(nuevaDireccion) === true) {
-                console.log (6);
                         return inputBuffer;
                     }
                 }
 
-                if (inputBuffer === "") {
+                if (this.getHoldBufferOpen() === true && inputBuffer === "") {
                     if (this.izquierdaSostenida) {
                         inputBuffer = "left";
                     }
@@ -164,38 +163,40 @@ export class GameInputs {
                         inputBuffer = "down";
                     }
                 }
-
-                console.log (7);
+                return inputBuffer;
+            }
+            
+            if (inputBuffer !== "") {
+                this.toggleMovenumber();
+                this.doMovement(inputBuffer);
+                inputBuffer = "";
                 return inputBuffer;
             }
 
             if (this.izquierdaNueva) {
                 this.toggleMovenumber();
                 this.doMovement("left");
-                console.log (1);
                 return inputBuffer;
             }
 
             if (this.derechaNueva) {
                 this.toggleMovenumber();
                 this.doMovement("right");
-                console.log (2);
                 return inputBuffer;
             }
 
             if (this.arribaNueva) {
                 this.toggleMovenumber();
                 this.doMovement("up");
-                console.log (3);
                 return inputBuffer;
             }
 
             if (this.abajoNueva) {
                 this.toggleMovenumber();
                 this.doMovement("down");
-                console.log (4);
                 return inputBuffer;
             }
         }
+        return inputBuffer;
     }
 }

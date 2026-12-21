@@ -1,3 +1,9 @@
+////////////////////////////////////////////////////////////////////////////////////////////////////////
+// This file takes in the level, reads it and creates its entities.                                   //
+// When i say creates entities i mean like it makes them and then adds all their necessary properties //
+// BUT it does not update their gravities or do stuff like that to prepare them for gameplay          //
+////////////////////////////////////////////////////////////////////////////////////////////////////////
+
 import Phaser from "phaser";
 import type { GameTypeLevel } from "../parser.ts";
 import type { Entity, Pit } from "./gamescene.ts";
@@ -25,19 +31,7 @@ export class GameObjectCreate {
         this.findPair = findPair;
     }
 
-    private assignLinks(): void {
-        for (const entity of this.entities) {
-            if (!entity.id) continue;
-            const link = this.level[entity.id][5];
-            for (let i = 0; i < link.length; i++) {
-                const linkedEntity = this.entities.find(entity => (entity.x === link[i][0] && entity.y === link[i][1]));
-                if (!linkedEntity) { console.log("ERROR in assignlink"); return; }
-                entity.links.push([linkedEntity.id, link[i][2]]);
-            }
-        }
-    }
-
-    private sizingCalculation() {
+    private sizingCalculation() { // calculates screen and object sizes based on level size
         this.boardRows = 0;
         this.boardColumns = 0;
 
@@ -68,7 +62,7 @@ export class GameObjectCreate {
         this.offsetY = altoBarra + margen + (altoDisponible - altoTablero - extra) / 2 + extra + this.tilesize;
     }
 
-    private entityCreation() {
+    private entityCreation() { // reads level and creates entities based on most properties (see inside)
         for (let i = 0; i < this.level.length; i++) {
             const data = this.level[i];
 
@@ -298,106 +292,115 @@ export class GameObjectCreate {
         }
     }
 
-    private addPitWalls() {
-        for (let y = 0; y < this.boardRows; y++) {
-            for (let x = 0; x < this.boardColumns; x++) {
-                if (this.pits.find(pit => pit.x === x && pit.y === y)) {
-                    if (!this.pits.find(pit => pit.x === x + 1 && pit.y === y)) {
-                        this.entities.push({
-                            type: "wall",
-                            x: x + 1,
-                            y: y,
-                            z: -1,
-                            links: [],
-                            pushable: false,
-                            sprite: this.scene.add.sprite(x, y, "tileset-fogo", 71).setOrigin(1, 1).setScale(this.pixelmultiplier)
-                        })
-                    }
-                    if (!this.pits.find(pit => pit.x === x - 1 && pit.y === y)) {
-                        this.entities.push({
-                            type: "wall",
-                            x: x - 1,
-                            y: y,
-                            z: -1,
-                            links: [],
-                            pushable: false,
-                            sprite: this.scene.add.sprite(x, y, "tileset-fogo", 71).setOrigin(1, 1).setScale(this.pixelmultiplier)
-                        })
-                    }
-                    if (!this.pits.find(pit => pit.x === x && pit.y === y + 1)) {
-                        this.entities.push({
-                            type: "wall",
-                            x: x,
-                            y: y + 1,
-                            z: -1,
-                            links: [],
-                            pushable: false,
-                            sprite: this.scene.add.sprite(x, y, "tileset-fogo", 71).setOrigin(1, 1).setScale(this.pixelmultiplier)
-                        })
-                    }
-                    if (!this.pits.find(pit => pit.x === x && pit.y === y - 1)) {
-                        this.entities.push({
-                            type: "wall",
-                            x: x,
-                            y: y - 1,
-                            z: -1,
-                            links: [],
-                            pushable: false,
-                            sprite: this.scene.add.sprite(x, y, "tileset-fogo", 71).setOrigin(1, 1).setScale(this.pixelmultiplier)
-                        })
-                    }
-                }
+    private addPitWalls() { // checks for each pit if there is a pit to the side and otherwise places an invisible wall
+        for (const pit of this.pits) {
+            if (!this.pits.find(otherPit => otherPit.x === pit.x + 1 && otherPit.y === pit.y)) {
+                this.entities.push({
+                    type: "wall",
+                    x: pit.x + 1,
+                    y: pit.y,
+                    z: -1,
+                    links: [],
+                    pushable: false,
+                    sprite: this.scene.add.sprite(pit.x, pit.y, "tileset-fogo", 71).setOrigin(1, 1).setScale(this.pixelmultiplier)
+                })
+            }
+            if (!this.pits.find(otherPit => otherPit.x === pit.x - 1 && otherPit.y === pit.y)) {
+                this.entities.push({
+                    type: "wall",
+                    x: pit.x - 1,
+                    y: pit.y,
+                    z: -1,
+                    links: [],
+                    pushable: false,
+                    sprite: this.scene.add.sprite(pit.x, pit.y, "tileset-fogo", 71).setOrigin(1, 1).setScale(this.pixelmultiplier)
+                })
+            }
+            if (!this.pits.find(otherPit => otherPit.x === pit.x && otherPit.y === pit.y + 1)) {
+                this.entities.push({
+                    type: "wall",
+                    x: pit.x,
+                    y: pit.y + 1,
+                    z: -1,
+                    links: [],
+                    pushable: false,
+                    sprite: this.scene.add.sprite(pit.x, pit.y, "tileset-fogo", 71).setOrigin(1, 1).setScale(this.pixelmultiplier)
+                })
+            }
+            if (!this.pits.find(otherPit => otherPit.x === pit.x && otherPit.y === pit.y - 1)) {
+                this.entities.push({
+                    type: "wall",
+                    x: pit.x,
+                    y: pit.y - 1,
+                    z: -1,
+                    links: [],
+                    pushable: false,
+                    sprite: this.scene.add.sprite(pit.x, pit.y, "tileset-fogo", 71).setOrigin(1, 1).setScale(this.pixelmultiplier)
+                })
             }
         }
+    }
+
+    private assignLinks(): void {
+    for(const entity of this.entities) {
+    if (!entity.id) continue;
+    const link = this.level[entity.id][5];
+    for (let i = 0; i < link.length; i++) {
+        const linkedEntity = this.entities.find(entity => (entity.x === link[i][0] && entity.y === link[i][1]));
+        if (!linkedEntity) { console.log("ERROR in assignlink"); return; }
+        entity.links.push([linkedEntity.id, link[i][2]]);
+    }
+}
     }
 
     private assignPortalColors(): void { // iterates over portals and assigns colors based on apparition
-        let color = 1;
-        let portals = this.entities.filter(entity => (entity.portal !== undefined));
+    let color = 1;
+    let portals = this.entities.filter(entity => (entity.portal !== undefined));
 
-        for (let i = 0; i < portals.length; i++) {
-            const portal = portals[i];
-            if (portal.portalcolor !== undefined) continue;
-            portal.portalcolor = color;
-            const pair = this.findPair(portal.links);
-            if (pair) pair.portalcolor = color;
+    for(let i = 0; i <portals.length; i++) {
+    const portal = portals[i];
+    if (portal.portalcolor !== undefined) continue;
+    portal.portalcolor = color;
+    const pair = this.findPair(portal.links);
+    if (pair) pair.portalcolor = color;
 
-            color++;
-            if (color > 4) color = 1;
-        }
+    color++;
+    if (color > 4) color = 1;
+}
     }
 
     private addEntityOutlines() {
-        for (const entity of this.entities) {
+    for (const entity of this.entities) {
 
-            let texturaOutline = "";
-            if (entity.type === "laserEmissor") texturaOutline = "laserOutlineSender";
-            if (entity.type === "laserReciever") texturaOutline = "laserOutlineReceiver";
+        let texturaOutline = "";
+        if (entity.type === "laserEmissor") texturaOutline = "laserOutlineSender";
+        if (entity.type === "laserReciever") texturaOutline = "laserOutlineReceiver";
 
-            if (texturaOutline !== "") {
-                const outline = this.scene.add.image(entity.sprite.x, entity.sprite.y, texturaOutline);
-                outline.setCrop(15, 15, 18, 11);
-                outline.setOrigin(24 / outline.width, 24 / outline.height);
-                outline.setScale(this.pixelmultiplier);
-                outline.setPosition(
-                    entity.sprite.x - 8 * this.pixelmultiplier,
-                    entity.sprite.y - 8 * this.pixelmultiplier
-                );
-                if (entity.dir !== undefined) outline.setAngle(entity.dir * 90);
-                outline.setVisible(false);
-                entity.outline = outline;
-            }
-        }
+        if (texturaOutline === "") return;
+
+        const outline = this.scene.add.image(entity.sprite.x, entity.sprite.y, texturaOutline);
+        outline.setCrop(15, 15, 18, 11);
+        outline.setOrigin(24 / outline.width, 24 / outline.height);
+        outline.setScale(this.pixelmultiplier);
+        outline.setPosition(
+            entity.sprite.x - 8 * this.pixelmultiplier,
+            entity.sprite.y - 8 * this.pixelmultiplier
+        );
+        if (entity.dir !== undefined) outline.setAngle(entity.dir * 90);
+        outline.setVisible(false);
+        entity.outline = outline;
+
     }
+}
 
     public create() {
-        this.sizingCalculation();
-        this.entityCreation();
-        this.addFloors();
-        this.addPitWalls();
-        this.assignLinks();
-        this.assignPortalColors();
-        this.addEntityOutlines();
-        return { entities: this.entities, pits: this.pits };
-    }
+    this.sizingCalculation();
+    this.entityCreation();
+    this.addFloors();
+    this.addPitWalls();
+    this.assignLinks();
+    this.assignPortalColors();
+    this.addEntityOutlines();
+    return { entities: this.entities, pits: this.pits };
+}
 }
