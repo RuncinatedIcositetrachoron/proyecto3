@@ -1,20 +1,20 @@
+// gameInputs.ts - Reads movement, pause, restart and undo keys.
+
 /////////////////////////////////////////////////////////////////////////////////////////////////
 // This file checks for player inputs and runs the necessary functions based on that           //
-// It isn't actually doing any processing, it only reads inputs and runs one or two functions. //
 /////////////////////////////////////////////////////////////////////////////////////////////////
 
 import Phaser from "phaser";
 
 export class GameInputs {
-
-    private arribaSostenida: boolean;
-    private abajoSostenida: boolean;
-    private izquierdaSostenida: boolean;
-    private derechaSostenida: boolean;
-    private arribaNueva: boolean;
-    private abajoNueva: boolean;
-    private izquierdaNueva: boolean;
-    private derechaNueva: boolean;
+    private arribaSostenida = false;
+    private abajoSostenida = false;
+    private izquierdaSostenida = false;
+    private derechaSostenida = false;
+    private arribaNueva = false;
+    private abajoNueva = false;
+    private izquierdaNueva = false;
+    private derechaNueva = false;
 
     private cursors: Phaser.Types.Input.Keyboard.CursorKeys;
     private rKey!: Phaser.Input.Keyboard.Key;
@@ -36,6 +36,11 @@ export class GameInputs {
     private getMenuState: () => number;
     private getHoldBufferOpen: () => boolean;
 
+    ////////////////////
+    // KEYBOARD SETUP //
+    ////////////////////
+
+    // Binds arrows, WASD and game shortcuts.
     constructor(
         scene: Phaser.Scene,
         doMovement: (direction: string) => void,
@@ -49,7 +54,6 @@ export class GameInputs {
         getMenuState: () => number,
         getHoldBufferOpen: () => boolean
     ) {
-
         this.doMovement = doMovement;
         this.undoMove = undoMove;
         this.restartLevel = restartLevel;
@@ -71,6 +75,11 @@ export class GameInputs {
         this.dKey = scene.input.keyboard!.addKey(Phaser.Input.Keyboard.KeyCodes.D);
     }
 
+    ////////////////////
+    // DIRECTION KEYS //
+    ////////////////////
+
+    // Checks whether the key was just pressed.
     private registerKeys() {
         const flechaIzquierda = Phaser.Input.Keyboard.JustDown(this.cursors.left!);
         const flechaDerecha = Phaser.Input.Keyboard.JustDown(this.cursors.right!);
@@ -92,8 +101,12 @@ export class GameInputs {
         this.abajoSostenida = this.cursors.down!.isDown || this.sKey.isDown;
     }
 
-    public doInput(inputBuffer: string) {
+    //////////////////
+    // PLAYER INPUT //
+    //////////////////
 
+    // Handles shortcuts before the next step.
+    public doInput(inputBuffer: string) {
         this.registerKeys();
 
         //////////////////////
@@ -119,13 +132,11 @@ export class GameInputs {
             return inputBuffer;
         }
 
-
         //////////////
         // MOVEMENT //
         //////////////
 
         if (this.getMenuState() === 0) {
-
             if (this.getPlayerMoving() === true) {
                 let nuevaDireccion = "";
                 if (this.izquierdaNueva) {
@@ -165,7 +176,7 @@ export class GameInputs {
                 }
                 return inputBuffer;
             }
-            
+
             if (inputBuffer !== "") {
                 this.toggleMovenumber();
                 this.doMovement(inputBuffer);

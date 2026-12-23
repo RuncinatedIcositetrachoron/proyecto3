@@ -1,192 +1,81 @@
+// gamePrepare.ts - Loads textures and sounds used by the game.
+
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // This file stores/preloads all the assets that the game will use, be that text, sound, images,                              //
 // and also it creates all animations with those assets it loaded. Basically it prepares everything that will be used in-game //
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
 import Phaser from "phaser";
-import { COLORES_PORTALES } from "../portales.ts";
-import type { TutorialNivel } from "./gameUI.ts";
+import {
+    loadPortalSprites,
+    createPortalAnimations,
+    playerAnimations,
+    laserAnimations
+} from "./gameAnimations.ts";
+import type { TutorialNivel } from "./ui/gameUI.ts";
+
+////////////////////
+// SOUND SETTINGS //
+////////////////////
+
+function sonido(nombre: string, archivo: string, volumen: number, espera: number) {
+    return { nombre, archivo, volumen, espera, ultimo: -1000 };
+}
 
 export class GamePrepare {
     private scene: Phaser.Scene;
     private animationspeed: number;
 
-    constructor(scene: Phaser.Scene, animationspeed?: number) {
+    /////////////////
+    // GAME ASSETS //
+    /////////////////
+
+    constructor(scene: Phaser.Scene, animationspeed = 18) {
         this.scene = scene;
         this.animationspeed = animationspeed;
     }
 
+    // SOUND FILES, VOLUMES AND DELAYS
     public sonidos = [
         // 1. WALKING:
-        {
-            nombre: "paso1",
-            archivo: "lindsey_sfx/step01.wav",
-            volumen: 0.3,
-            espera: 70,
-            ultimo: -1000
-        },
-        {
-            nombre: "paso2",
-            archivo: "lindsey_sfx/step02.wav",
-            volumen: 0.3,
-            espera: 70,
-            ultimo: -1000
-        },
-        {
-            nombre: "paso3",
-            archivo: "lindsey_sfx/step03.wav",
-            volumen: 0.3,
-            espera: 70,
-            ultimo: -1000
-        },
-        {
-            nombre: "paso4",
-            archivo: "lindsey_sfx/step04.wav",
-            volumen: 0.3,
-            espera: 70,
-            ultimo: -1000
-        },
-        {
-            nombre: "paso5",
-            archivo: "lindsey_sfx/step05.wav",
-            volumen: 0.3,
-            espera: 70,
-            ultimo: -1000
-        },
-        {
-            nombre: "paso6",
-            archivo: "lindsey_sfx/step06.wav",
-            volumen: 0.3,
-            espera: 70,
-            ultimo: -1000
-        },
+        sonido("paso1", "lindsey_sfx/step01.wav", 0.3, 70),
+        sonido("paso2", "lindsey_sfx/step02.wav", 0.3, 70),
+        sonido("paso3", "lindsey_sfx/step03.wav", 0.3, 70),
+        sonido("paso4", "lindsey_sfx/step04.wav", 0.3, 70),
+        sonido("paso5", "lindsey_sfx/step05.wav", 0.3, 70),
+        sonido("paso6", "lindsey_sfx/step06.wav", 0.3, 70),
         // 2. PUSHING
-        {
-            nombre: "empujar",
-            archivo: "lindsey_sfx/pushpickup.wav",
-            volumen: 0.45,
-            espera: 10,
-            ultimo: -1000
-        },
+        sonido("empujar", "lindsey_sfx/pushpickup.wav", 0.45, 10),
         // 3. TRANSITION
-        {
-            nombre: "entrar",
-            archivo: "lindsey_sfx/exitdoor.wav",
-            volumen: 0.18,
-            espera: 0,
-            ultimo: -1000
-        },
+        sonido("entrar", "lindsey_sfx/exitdoor.wav", 0.18, 0),
         // 3.1. TRANSITION
-        {
-            nombre: "salir",
-            archivo: "lindsey_sfx/enterdoor.wav",
-            volumen: 0.18,
-            espera: 0,
-            ultimo: -1000
-        },
+        sonido("salir", "lindsey_sfx/enterdoor.wav", 0.18, 0),
         // 4. DEATH
-        {
-            nombre: "morir",
-            archivo: "lindsey_sfx/lindseydying.wav",
-            volumen: 0.2,
-            espera: 150,
-            ultimo: -1000
-        },
+        sonido("morir", "lindsey_sfx/lindseydying.wav", 0.2, 150),
         // 4.1. DEAD
-        {
-            nombre: "muerta",
-            archivo: "lindsey_sfx/lindseydead.wav",
-            volumen: 0.01,
-            espera: 150,
-            ultimo: -1000
-        },
+        sonido("muerta", "lindsey_sfx/lindseydead.wav", 0.01, 150),
         // 5. RECEIVER ACTIVATION
-        {
-            nombre: "receptor",
-            archivo: "",
-            volumen: 0.45,
-            espera: 80,
-            ultimo: -1000
-        },
+        sonido("receptor", "", 0.45, 80),
         // 6. PORTAL
-        {
-            nombre: "portal",
-            archivo: "",
-            volumen: 0.35,
-            espera: 100,
-            ultimo: -1000
-        },
+        sonido("portal", "", 0.35, 100),
         // 7. DOOR OPENING
-        {
-            nombre: "puerta",
-            archivo: "lindsey_sfx/unlockdoor.wav",
-            volumen: 0.4,
-            espera: 100,
-            ultimo: -1000
-        },
+        sonido("puerta", "lindsey_sfx/unlockdoor.wav", 0.4, 100),
         // 7b. DOOR CLOSING
-        {
-            nombre: "puertaCerrar",
-            archivo: "lindsey_sfx/roodkcolnu.wav",
-            volumen: 0.3,
-            espera: 100,
-            ultimo: -1000
-        },
+        sonido("puertaCerrar", "lindsey_sfx/roodkcolnu.wav", 0.3, 100),
         // 9a. UI HOVER
-        {
-            nombre: "hover",
-            archivo: "",
-            volumen: 0.12,
-            espera: 60,
-            ultimo: -1000
-        },
+        sonido("hover", "", 0.12, 60),
         // 9b. UI CLICK
-        {
-            nombre: "click",
-            archivo: "",
-            volumen: 0.12,
-            espera: 70,
-            ultimo: -1000
-        },
-        {
-            nombre: "undo",
-            archivo: "lindsey_sfx/undo.wav",
-            volumen: 0.3,
-            espera: 50,
-            ultimo: -1000
-        },
-        {
-            nombre: "placaPisar",
-            archivo: "pressureplatepress.wav",
-            volumen: 0.3,
-            espera: 45,
-            ultimo: -1000
-        },
-        {
-            nombre: "placaSoltar",
-            archivo: "pressureplaterelease.wav",
-            volumen: 0.3,
-            espera: 45,
-            ultimo: -1000
-        },
+        sonido("click", "", 0.12, 70),
+        sonido("undo", "lindsey_sfx/undo.wav", 0.3, 50),
+        sonido("placaPisar", "pressureplatepress.wav", 0.3, 45),
+        sonido("placaSoltar", "pressureplaterelease.wav", 0.3, 45),
         // 10. PARADOX EXPLOSION
-        {
-            nombre: "paradoxexplosion",
-            archivo: "lindsey_sfx/paradoxexplosion.wav",
-            volumen: 0.5,
-            espera: 70,
-            ultimo: -1000
-        },
+        sonido("paradoxexplosion", "lindsey_sfx/paradoxexplosion.wav", 0.5, 70),
         // 11. UNDO
-        {
-            nombre: "undo",
-            archivo: "lindsey_sfx/undo.wav",
-            volumen: 0.5,
-            espera: 70,
-            ultimo: -1000
-        }
+        sonido("undo", "lindsey_sfx/undo.wav", 0.5, 70)
     ];
 
+    // GAME LABELS
     public textoOpciones: string[][] = [
         ["Untitled Level", "Nivel sin título"],
         ["Level ", "Nivel "],
@@ -209,6 +98,7 @@ export class GamePrepare {
         ["Could not load the official level:\n\n", "No se pudo cargar el nivel oficial:\n\n"]
     ];
 
+    // TUTORIAL TEXT AND MOVE LIMITS
     public tutoriales: TutorialNivel[] = [
         {
             nivel: 1,
@@ -266,6 +156,40 @@ export class GamePrepare {
         }
     ];
 
+    /////////////////
+    // BOARD TILES //
+    /////////////////
+
+    private loadBoardTiles(key: string) {
+        this.scene.load.spritesheet(key, "assets/tileset.png", {
+            frameWidth: 16,
+            frameHeight: 16,
+        });
+    }
+
+    ///////////////////////
+    // EXTRA TILE FRAMES //
+    ///////////////////////
+
+    // Defines the frames for adjacent wall shadows.
+    private addTallTiles(key: string) {
+        const sheet = this.scene.textures.get(key);
+        if (sheet.has("shadow-left")) {
+            return;
+        }
+
+        sheet.add("shadow-left", 0, 32, 96, 16, 24);
+        sheet.add("shadow-middle", 0, 48, 96, 16, 24);
+        sheet.add("shadow-right", 0, 64, 96, 20, 24);
+        sheet.add("shadow-right-tall", 0, 96, 96, 20, 24);
+        sheet.setFilter(Phaser.Textures.FilterMode.NEAREST);
+    }
+
+    ///////////////////
+    // GAME TEXTURES //
+    ///////////////////
+
+    // Queues character, board and laser textures.
     private loadSprites() {
         this.scene.load.spritesheet("lindsey", "assets/lindsey.walking.anim.sheet.png", {
             frameWidth: 16,
@@ -339,10 +263,7 @@ export class GamePrepare {
             frameWidth: 16,
             frameHeight: 16,
         });
-        this.scene.load.spritesheet("tileset-fogo", "assets/tileset.png", {
-            frameWidth: 16,
-            frameHeight: 16,
-        });
+        this.loadBoardTiles("tileset-fogo");
         this.scene.load.spritesheet("dark", "assets/dark.spr.png", {
             frameWidth: 16,
             frameHeight: 28,
@@ -353,801 +274,35 @@ export class GamePrepare {
         });
     }
 
-    private loadPortalSprites(): void {
-        for (let i = 0; i < COLORES_PORTALES.length; i++) {
-            const color = COLORES_PORTALES[i];
-            const normal = "portal-normal-" + color;
-            const normalopening = "portal-normal-opening-" + color;
-            const topdown = "portal-topdown-" + color;
-            const topdownopening = "portal-topdown-opening-" + color;
-            if (!this.scene.textures.exists(normal)) {
-                this.scene.load.image(normal, "./assets/portals/portal " + color + ".sprsheet.png");
-            }
-            if (!this.scene.textures.exists(normalopening)) {
-                this.scene.load.image(normalopening, "./assets/portals/portal " + color + " open.sprsheet.png");
-            }
-            if (!this.scene.textures.exists(topdown)) {
-                this.scene.load.image(topdown, "./assets/portals/portals " + color + " topdownview.sprsheet.png");
-            }
-            if (!this.scene.textures.exists(topdownopening)) {
-                this.scene.load.image(topdownopening, "./assets/portals/portal " + color + " topdownview open.anim.png");
-            }
-        }
-    }
+    /////////////////////
+    // GAME ANIMATIONS //
+    /////////////////////
 
-    private createPortalAnimations() {
-        const filas = [0, 48, 16, 64];
-        const alturas = [16, 12, 32, 12];
-        for (let i = 0; i < COLORES_PORTALES.length; i++) {
-            const color = COLORES_PORTALES[i];
-            const normal = "portal-normal-" + color;
-            const topdown = "portal-topdown-" + color;
-            const normalopening = "portal-normal-opening-" + color;
-            const topdownopening = "portal-topdown-opening-" + color;
-
-            if (this.scene.textures.exists(normal)) {
-                const textura = this.scene.textures.get(normal);
-                const frames = [];
-                for (let frame = 0; frame < 10; frame++) {
-                    if (!textura.has(String(frame))) {
-                        textura.add(frame, 0, frame * 16, 0, 16, 16);
-                    }
-                    frames.push({ key: normal, frame: frame });
-                }
-                if (!this.scene.anims.exists(normal)) {
-                    this.scene.anims.create({ key: normal, frames: frames, frameRate: 12, repeat: -1 });
-                }
-            }
-
-            if (this.scene.textures.exists(topdown)) {
-                const textura = this.scene.textures.get(topdown);
-                for (let direccion = 0; direccion < 4; direccion++) {
-                    const frames = [];
-                    const animacion = topdown + "-" + direccion;
-                    for (let frame = 0; frame < 5; frame++) {
-                        const numero = direccion * 5 + frame;
-                        if (!textura.has(String(numero))) {
-                            textura.add(numero, 0, frame * 16, filas[direccion], 16, alturas[direccion]);
-                        }
-                        frames.push({ key: topdown, frame: numero });
-                    }
-                    if (!this.scene.anims.exists(animacion)) {
-                        this.scene.anims.create({ key: animacion, frames: frames, frameRate: 6, repeat: -1 });
-                    }
-                }
-            }
-
-            if (this.scene.textures.exists(normalopening)) {
-                const textura = this.scene.textures.get(normalopening);
-                const frames = [];
-                const cantidadFrames = Math.floor(textura.source[0].width / 16);
-                for (let frame = 0; frame < cantidadFrames; frame++) {
-                    if (!textura.has(String(frame))) {
-                        textura.add(frame, 0, frame * 16, 0, 16, 16);
-                    }
-                    frames.push({ key: normalopening, frame: frame });
-                }
-                if (!this.scene.anims.exists(normalopening)) {
-                    this.scene.anims.create({ key: normalopening, frames: frames, frameRate: 36, repeat: 0 });
-                }
-            }
-
-            if (this.scene.textures.exists(topdownopening)) {
-                const textura = this.scene.textures.get(topdownopening);
-                for (let direccion = 0; direccion < 4; direccion++) {
-                    const frames = [];
-                    const animacion = topdownopening + "-" + direccion;
-                    for (let frame = 0; frame < 7; frame++) {
-                        const numero = direccion * 7 + frame;
-                        if (!textura.has(String(numero))) {
-                            textura.add(numero, 0, frame * 16, filas[direccion], 16, alturas[direccion]);
-                        }
-                        frames.unshift({ key: topdownopening, frame: numero });
-                    }
-                    if (!this.scene.anims.exists(animacion)) {
-                        this.scene.anims.create({ key: animacion, frames: frames, frameRate: 36, repeat: 0 });
-                    }
-                }
-            }
-        }
-    }
-
+    // Registers movement, beam and door animations.
     private createOtherAnimations() {
         if (!this.scene.anims.exists("lindsey-up")) {
-            this.scene.anims.create({
-                key: "lindseyi0",
-                frames: [
-                    { key: "lindseyi", frame: 0 },
-                    { key: "lindseyi", frame: 4 }
-                ],
-                frameRate: this.animationspeed / 12,
-                repeat: -1
-            });
-            this.scene.anims.create({
-                key: "lindseyi1",
-                frames: [
-                    { key: "lindseyi", frame: 1 },
-                    { key: "lindseyi", frame: 5 }
-                ],
-                frameRate: this.animationspeed / 12,
-                repeat: -1
-            });
-            this.scene.anims.create({
-                key: "lindseyi2",
-                frames: [
-                    { key: "lindseyi", frame: 2 },
-                    { key: "lindseyi", frame: 6 }
-                ],
-                frameRate: this.animationspeed / 12,
-                repeat: -1
-            });
-            this.scene.anims.create({
-                key: "lindseyi3",
-                frames: [
-                    { key: "lindseyi", frame: 3 },
-                    { key: "lindseyi", frame: 7 }
-                ],
-                frameRate: this.animationspeed / 12,
-                repeat: -1
-            });
-            this.scene.anims.create({
-                key: "lindsey-up",
-                frames: [
-                    { key: "lindsey", frame: 0 },
-                    { key: "lindsey", frame: 4 },
-                    { key: "lindsey", frame: 8 },
-                    { key: "lindsey", frame: 12 }
-                ],
-                frameRate: this.animationspeed,
-                repeat: -1
-            });
-            this.scene.anims.create({
-                key: "lindsey-up2",
-                frames: [
-                    { key: "lindsey", frame: 16 },
-                    { key: "lindsey", frame: 20 },
-                    { key: "lindsey", frame: 24 },
-                    { key: "lindsey", frame: 28 }
-                ],
-                frameRate: this.animationspeed,
-                repeat: -1
-            });
-            this.scene.anims.create({
-                key: "lindsey-right",
-                frames: [
-                    { key: "lindsey", frame: 1 },
-                    { key: "lindsey", frame: 5 },
-                    { key: "lindsey", frame: 9 },
-                    { key: "lindsey", frame: 13 }
-                ],
-                frameRate: this.animationspeed,
-                repeat: -1
-            });
-            this.scene.anims.create({
-                key: "lindsey-right2",
-                frames: [
-                    { key: "lindsey", frame: 17 },
-                    { key: "lindsey", frame: 21 },
-                    { key: "lindsey", frame: 25 },
-                    { key: "lindsey", frame: 29 }
-                ],
-                frameRate: this.animationspeed,
-                repeat: -1
-            });
-            this.scene.anims.create({
-                key: "lindsey-down",
-                frames: [
-                    { key: "lindsey", frame: 2 },
-                    { key: "lindsey", frame: 6 },
-                    { key: "lindsey", frame: 10 },
-                    { key: "lindsey", frame: 14 }
-                ],
-                frameRate: this.animationspeed,
-                repeat: -1
-            });
-            this.scene.anims.create({
-                key: "lindsey-down2",
-                frames: [
-                    { key: "lindsey", frame: 18 },
-                    { key: "lindsey", frame: 22 },
-                    { key: "lindsey", frame: 26 },
-                    { key: "lindsey", frame: 30 }
-                ],
-                frameRate: this.animationspeed,
-                repeat: -1
-            });
-            this.scene.anims.create({
-                key: "lindsey-left",
-                frames: [
-                    { key: "lindsey", frame: 3 },
-                    { key: "lindsey", frame: 7 },
-                    { key: "lindsey", frame: 11 },
-                    { key: "lindsey", frame: 15 }
-                ],
-                frameRate: this.animationspeed,
-                repeat: -1
-            });
-            this.scene.anims.create({
-                key: "lindsey-left2",
-                frames: [
-                    { key: "lindsey", frame: 19 },
-                    { key: "lindsey", frame: 23 },
-                    { key: "lindsey", frame: 27 },
-                    { key: "lindsey", frame: 31 }
-                ],
-                frameRate: this.animationspeed,
-                repeat: -1
-            });
-            this.scene.anims.create({
-                key: "lindseyenter",
-                frames: [
-                    { key: "lindseyi", frame: 0 },
-                    { key: "lindseyi", frame: 1 },
-                    { key: "lindseyi", frame: 2 },
-                    { key: "lindseyi", frame: 3 }
-                ],
-                frameRate: this.animationspeed / 2.5,
-                repeat: -1
-            });
-            this.scene.anims.create({
-                key: "lindseypush0",
-                frames: [
-                    { key: "lindseypush1", frame: 0 },
-                    { key: "lindseypush1", frame: 4 },
-                    { key: "lindseypush1", frame: 8 },
-                    { key: "lindseypush1", frame: 12 },
-                    { key: "lindseypush1", frame: 16 },
-                    { key: "lindseypush1", frame: 20 },
-                    { key: "lindseypush1", frame: 24 },
-                    { key: "lindseypush1", frame: 28 }
-                ],
-                frameRate: this.animationspeed * 2,
-                repeat: -1
-            });
-            this.scene.anims.create({
-                key: "lindseypush0b",
-                frames: [
-                    { key: "lindseypush2", frame: 0 },
-                    { key: "lindseypush2", frame: 4 },
-                    { key: "lindseypush2", frame: 8 },
-                    { key: "lindseypush2", frame: 12 },
-                    { key: "lindseypush2", frame: 16 },
-                    { key: "lindseypush2", frame: 20 },
-                    { key: "lindseypush2", frame: 24 },
-                    { key: "lindseypush2", frame: 28 }
-                ],
-                frameRate: this.animationspeed * 2,
-                repeat: -1
-            });
-            this.scene.anims.create({
-                key: "lindseypush2",
-                frames: [
-                    { key: "lindseypush1", frame: 1 },
-                    { key: "lindseypush1", frame: 5 },
-                    { key: "lindseypush1", frame: 9 },
-                    { key: "lindseypush1", frame: 13 },
-                    { key: "lindseypush1", frame: 17 },
-                    { key: "lindseypush1", frame: 21 },
-                    { key: "lindseypush1", frame: 25 },
-                    { key: "lindseypush1", frame: 29 },
-                ],
-                frameRate: this.animationspeed * 2,
-                repeat: -1
-            });
-            this.scene.anims.create({
-                key: "lindseypush2b",
-                frames: [
-                    { key: "lindseypush2", frame: 1 },
-                    { key: "lindseypush2", frame: 5 },
-                    { key: "lindseypush2", frame: 9 },
-                    { key: "lindseypush2", frame: 13 },
-                    { key: "lindseypush2", frame: 17 },
-                    { key: "lindseypush2", frame: 21 },
-                    { key: "lindseypush2", frame: 25 },
-                    { key: "lindseypush2", frame: 29 },
-                ],
-                frameRate: this.animationspeed * 2,
-                repeat: -1
-            });
-            this.scene.anims.create({
-                key: "lindseypush3",
-                frames: [
-                    { key: "lindseypush1", frame: 2 },
-                    { key: "lindseypush1", frame: 6 },
-                    { key: "lindseypush1", frame: 10 },
-                    { key: "lindseypush1", frame: 18 },
-                    { key: "lindseypush1", frame: 22 },
-                    { key: "lindseypush1", frame: 22 },
-                    { key: "lindseypush1", frame: 18 },
-                    { key: "lindseypush1", frame: 10 }
-                ],
-                frameRate: this.animationspeed * 2,
-                repeat: -1
-            });
-            this.scene.anims.create({
-                key: "lindseypush3b",
-                frames: [
-                    { key: "lindseypush2", frame: 2 },
-                    { key: "lindseypush2", frame: 6 },
-                    { key: "lindseypush2", frame: 10 },
-                    { key: "lindseypush2", frame: 18 },
-                    { key: "lindseypush2", frame: 22 },
-                    { key: "lindseypush2", frame: 22 },
-                    { key: "lindseypush2", frame: 18 },
-                    { key: "lindseypush2", frame: 10 }
-                ],
-                frameRate: this.animationspeed * 2,
-                repeat: -1
-            });
-            this.scene.anims.create({
-                key: "lindseypush1",
-                frames: [
-                    { key: "lindseypush1", frame: 3 },
-                    { key: "lindseypush1", frame: 7 },
-                    { key: "lindseypush1", frame: 11 },
-                    { key: "lindseypush1", frame: 19 },
-                    { key: "lindseypush1", frame: 23 },
-                    { key: "lindseypush1", frame: 23 },
-                    { key: "lindseypush1", frame: 19 },
-                    { key: "lindseypush1", frame: 11 }
-                ],
-                frameRate: this.animationspeed * 2,
-                repeat: -1
-            });
-            this.scene.anims.create({
-                key: "lindseypush1b",
-                frames: [
-                    { key: "lindseypush2", frame: 3 },
-                    { key: "lindseypush2", frame: 7 },
-                    { key: "lindseypush2", frame: 11 },
-                    { key: "lindseypush2", frame: 19 },
-                    { key: "lindseypush2", frame: 23 },
-                    { key: "lindseypush2", frame: 23 },
-                    { key: "lindseypush2", frame: 19 },
-                    { key: "lindseypush2", frame: 11 }
-                ],
-                frameRate: this.animationspeed * 2,
-                repeat: -1
-            });
-            this.scene.anims.create({
-                key: "lindseywall0",
-                frames: [
-                    { key: "lindseypush1", frame: 0 },
-                    { key: "lindseypush1", frame: 4 },
-                    { key: "lindseypush1", frame: 8 },
-                    { key: "lindseypush1", frame: 12 },
-                    { key: "lindseypush1", frame: 16 },
-                    { key: "lindseypush1", frame: 20 },
-                    { key: "lindseypush1", frame: 24 },
-                    { key: "lindseypush1", frame: 28 }
-                ],
-                frameRate: this.animationspeed * 2,
-                repeat: 0
-            });
-            this.scene.anims.create({
-                key: "lindseywall2",
-                frames: [
-                    { key: "lindseypush1", frame: 1 },
-                    { key: "lindseypush1", frame: 5 },
-                    { key: "lindseypush1", frame: 9 },
-                    { key: "lindseypush1", frame: 13 },
-                    { key: "lindseypush1", frame: 17 },
-                    { key: "lindseypush1", frame: 21 },
-                    { key: "lindseypush1", frame: 25 },
-                    { key: "lindseypush1", frame: 29 },
-                ],
-                frameRate: this.animationspeed * 2,
-                repeat: 0
-            });
-            this.scene.anims.create({
-                key: "lindseywall3",
-                frames: [
-                    { key: "lindseypush1", frame: 2 },
-                    { key: "lindseypush1", frame: 6 },
-                    { key: "lindseypush1", frame: 10 },
-                    { key: "lindseypush1", frame: 18 },
-                    { key: "lindseypush1", frame: 22 },
-                    { key: "lindseypush1", frame: 22 },
-                    { key: "lindseypush1", frame: 18 },
-                    { key: "lindseypush1", frame: 10 }
-                ],
-                frameRate: this.animationspeed * 2,
-                repeat: 0
-            });
-            this.scene.anims.create({
-                key: "lindseywall1",
-                frames: [
-                    { key: "lindseypush1", frame: 3 },
-                    { key: "lindseypush1", frame: 7 },
-                    { key: "lindseypush1", frame: 11 },
-                    { key: "lindseypush1", frame: 19 },
-                    { key: "lindseypush1", frame: 23 },
-                    { key: "lindseypush1", frame: 23 },
-                    { key: "lindseypush1", frame: 19 },
-                    { key: "lindseypush1", frame: 11 }
-                ],
-                frameRate: this.animationspeed * 2,
-                repeat: 0
-            });
-            this.scene.anims.create({
-                key: "lindseydie1",
-                frames: [
-                    { key: "lindseydie", frame: 3 },
-                    { key: "lindseydie", frame: 7 },
-                    { key: "lindseydie", frame: 11 },
-                    { key: "lindseydie", frame: 15 },
-                    { key: "lindseydie", frame: 19 },
-                    { key: "lindseydie", frame: 23 },
-                    { key: "lindseydie", frame: 27 },
-                    { key: "lindseydie", frame: 31 },
-                    { key: "lindseydie", frame: 35 },
-                    { key: "lindseydie", frame: 39 },
-                ],
-                frameRate: this.animationspeed * 1,
-                repeat: 0
-            });
-            this.scene.anims.create({
-                key: "lindseydie2",
-                frames: [
-                    { key: "lindseydie", frame: 0 },
-                    { key: "lindseydie", frame: 4 },
-                    { key: "lindseydie", frame: 8 },
-                    { key: "lindseydie", frame: 12 },
-                    { key: "lindseydie", frame: 16 },
-                    { key: "lindseydie", frame: 20 },
-                    { key: "lindseydie", frame: 24 },
-                    { key: "lindseydie", frame: 28 },
-                    { key: "lindseydie", frame: 32 },
-                    { key: "lindseydie", frame: 36 },
-                ],
-                frameRate: this.animationspeed * 1,
-                repeat: 0
-            });
-            this.scene.anims.create({
-                key: "lindseydie0",
-                frames: [
-                    { key: "lindseydie", frame: 1 },
-                    { key: "lindseydie", frame: 5 },
-                    { key: "lindseydie", frame: 9 },
-                    { key: "lindseydie", frame: 13 },
-                    { key: "lindseydie", frame: 17 },
-                    { key: "lindseydie", frame: 21 },
-                    { key: "lindseydie", frame: 25 },
-                    { key: "lindseydie", frame: 29 },
-                    { key: "lindseydie", frame: 33 },
-                    { key: "lindseydie", frame: 37 },
-                ],
-                frameRate: this.animationspeed * 1,
-                repeat: 0
-            });
-            this.scene.anims.create({
-                key: "lindseydie3",
-                frames: [
-                    { key: "lindseydie", frame: 2 },
-                    { key: "lindseydie", frame: 6 },
-                    { key: "lindseydie", frame: 10 },
-                    { key: "lindseydie", frame: 14 },
-                    { key: "lindseydie", frame: 18 },
-                    { key: "lindseydie", frame: 22 },
-                    { key: "lindseydie", frame: 26 },
-                    { key: "lindseydie", frame: 30 },
-                    { key: "lindseydie", frame: 34 },
-                    { key: "lindseydie", frame: 38 },
-                ],
-                frameRate: this.animationspeed * 1,
-                repeat: 0
-            }); this.scene.anims.create({
-                key: "lindseydied1",
-                frames: [
-                    { key: "lindseydied", frame: 3 },
-                    { key: "lindseydied", frame: 7 },
-                    { key: "lindseydied", frame: 11 },
-                    { key: "lindseydied", frame: 15 },
-                    { key: "lindseydied", frame: 19 },
-                    { key: "lindseydied", frame: 23 },
-                    { key: "lindseydied", frame: 27 },
-                    { key: "lindseydied", frame: 31 },
-                ],
-                frameRate: this.animationspeed * 1,
-                repeat: -1
-            });
-            this.scene.anims.create({
-                key: "lindseydied2",
-                frames: [
-                    { key: "lindseydied", frame: 0 },
-                    { key: "lindseydied", frame: 4 },
-                    { key: "lindseydied", frame: 8 },
-                    { key: "lindseydied", frame: 12 },
-                    { key: "lindseydied", frame: 16 },
-                    { key: "lindseydied", frame: 20 },
-                    { key: "lindseydied", frame: 24 },
-                    { key: "lindseydied", frame: 28 },
-                ],
-                frameRate: this.animationspeed * 1,
-                repeat: -1
-            });
-            this.scene.anims.create({
-                key: "lindseydied0",
-                frames: [
-                    { key: "lindseydied", frame: 1 },
-                    { key: "lindseydied", frame: 5 },
-                    { key: "lindseydied", frame: 9 },
-                    { key: "lindseydied", frame: 13 },
-                    { key: "lindseydied", frame: 17 },
-                    { key: "lindseydied", frame: 21 },
-                    { key: "lindseydied", frame: 25 },
-                    { key: "lindseydied", frame: 29 },
-                ],
-                frameRate: this.animationspeed * 1,
-                repeat: -1
-            });
-            this.scene.anims.create({
-                key: "lindseydied3",
-                frames: [
-                    { key: "lindseydied", frame: 2 },
-                    { key: "lindseydied", frame: 6 },
-                    { key: "lindseydied", frame: 10 },
-                    { key: "lindseydied", frame: 14 },
-                    { key: "lindseydied", frame: 18 },
-                    { key: "lindseydied", frame: 22 },
-                    { key: "lindseydied", frame: 26 },
-                    { key: "lindseydied", frame: 30 },
-                ],
-                frameRate: this.animationspeed * 1,
-                repeat: -1
-            });
-
-            this.scene.anims.create({
-                key: "laser-horizontal",
-                frames: [
-                    { key: "laserBody", frame: 0 },
-                    { key: "laserBody", frame: 2 },
-                    { key: "laserBody", frame: 4 },
-                    { key: "laserBody", frame: 6 },
-                    { key: "laserBody", frame: 8 },
-                    { key: "laserBody", frame: 10 },
-                    { key: "laserBody", frame: 12 },
-                    { key: "laserBody", frame: 14 },
-                ],
-                frameRate: this.animationspeed * 1.5,
-                repeat: -1
-            });
-            this.scene.anims.create({
-                key: "laser-vertical",
-                frames: [
-                    { key: "laserBody", frame: 1 },
-                    { key: "laserBody", frame: 3 },
-                    { key: "laserBody", frame: 5 },
-                    { key: "laserBody", frame: 7 },
-                    { key: "laserBody", frame: 9 },
-                    { key: "laserBody", frame: 11 },
-                    { key: "laserBody", frame: 13 },
-                    { key: "laserBody", frame: 15 },
-                ],
-                frameRate: this.animationspeed * 1.5,
-                repeat: -1
-            });
-            this.scene.anims.create({
-                key: "laser-horizontal2",
-                frames: [
-                    { key: "laserBody", frame: 14 },
-                    { key: "laserBody", frame: 12 },
-                    { key: "laserBody", frame: 10 },
-                    { key: "laserBody", frame: 8 },
-                    { key: "laserBody", frame: 6 },
-                    { key: "laserBody", frame: 4 },
-                    { key: "laserBody", frame: 2 },
-                    { key: "laserBody", frame: 0 },
-                ],
-                frameRate: this.animationspeed * 1.5,
-                repeat: -1
-            });
-            this.scene.anims.create({
-                key: "laser-vertical2",
-                frames: [
-                    { key: "laserBody", frame: 15 },
-                    { key: "laserBody", frame: 13 },
-                    { key: "laserBody", frame: 11 },
-                    { key: "laserBody", frame: 9 },
-                    { key: "laserBody", frame: 7 },
-                    { key: "laserBody", frame: 5 },
-                    { key: "laserBody", frame: 3 },
-                    { key: "laserBody", frame: 1 },
-                ],
-                frameRate: this.animationspeed * 1.5,
-                repeat: -1
-            });
-            this.scene.anims.create({
-                key: "lasermirrores",
-                frames: [
-                    { key: "laserTurn", frame: 0 },
-                    { key: "laserTurn", frame: 28 },
-                    { key: "laserTurn", frame: 24 },
-                    { key: "laserTurn", frame: 20 },
-                    { key: "laserTurn", frame: 16 },
-                    { key: "laserTurn", frame: 12 },
-                    { key: "laserTurn", frame: 8 },
-                    { key: "laserTurn", frame: 4 },
-                ],
-                frameRate: this.animationspeed * 1.5,
-                repeat: -1
-            });
-            this.scene.anims.create({
-                key: "lasermirrorsw",
-                frames: [
-                    { key: "laserTurn", frame: 1 },
-                    { key: "laserTurn", frame: 29 },
-                    { key: "laserTurn", frame: 25 },
-                    { key: "laserTurn", frame: 21 },
-                    { key: "laserTurn", frame: 17 },
-                    { key: "laserTurn", frame: 13 },
-                    { key: "laserTurn", frame: 9 },
-                    { key: "laserTurn", frame: 5 },
-                ],
-                frameRate: this.animationspeed * 1.5,
-                repeat: -1
-            });
-            this.scene.anims.create({
-                key: "lasermirrornw",
-                frames: [
-                    { key: "laserTurn", frame: 14 },
-                    { key: "laserTurn", frame: 10 },
-                    { key: "laserTurn", frame: 6 },
-                    { key: "laserTurn", frame: 2 },
-                    { key: "laserTurn", frame: 30 },
-                    { key: "laserTurn", frame: 26 },
-                    { key: "laserTurn", frame: 22 },
-                    { key: "laserTurn", frame: 18 },
-                ],
-                frameRate: this.animationspeed * 1.5,
-                repeat: -1
-            });
-            this.scene.anims.create({
-                key: "lasermirrorne",
-                frames: [
-                    { key: "laserTurn", frame: 15 },
-                    { key: "laserTurn", frame: 11 },
-                    { key: "laserTurn", frame: 7 },
-                    { key: "laserTurn", frame: 3 },
-                    { key: "laserTurn", frame: 31 },
-                    { key: "laserTurn", frame: 27 },
-                    { key: "laserTurn", frame: 23 },
-                    { key: "laserTurn", frame: 19 },
-                ],
-                frameRate: this.animationspeed * 1.5,
-                repeat: -1
-            });
-            this.scene.anims.create({
-                key: "lasermirrorse",
-                frames: [
-                    { key: "laserTurn", frame: 28 },
-                    { key: "laserTurn", frame: 0 },
-                    { key: "laserTurn", frame: 4 },
-                    { key: "laserTurn", frame: 8 },
-                    { key: "laserTurn", frame: 12 },
-                    { key: "laserTurn", frame: 16 },
-                    { key: "laserTurn", frame: 20 },
-                    { key: "laserTurn", frame: 24 },
-                ],
-                frameRate: this.animationspeed * 1.5,
-                repeat: -1
-            });
-            this.scene.anims.create({
-                key: "lasermirrorws",
-                frames: [
-                    { key: "laserTurn", frame: 17 },
-                    { key: "laserTurn", frame: 21 },
-                    { key: "laserTurn", frame: 25 },
-                    { key: "laserTurn", frame: 29 },
-                    { key: "laserTurn", frame: 1 },
-                    { key: "laserTurn", frame: 5 },
-                    { key: "laserTurn", frame: 9 },
-                    { key: "laserTurn", frame: 13 },
-                ],
-                frameRate: this.animationspeed * 1.5,
-                repeat: -1
-            });
-            this.scene.anims.create({
-                key: "lasermirrorwn",
-                frames: [
-                    { key: "laserTurn", frame: 18 },
-                    { key: "laserTurn", frame: 22 },
-                    { key: "laserTurn", frame: 26 },
-                    { key: "laserTurn", frame: 30 },
-                    { key: "laserTurn", frame: 2 },
-                    { key: "laserTurn", frame: 6 },
-                    { key: "laserTurn", frame: 10 },
-                    { key: "laserTurn", frame: 14 },
-                ],
-                frameRate: this.animationspeed * 1.5,
-                repeat: -1
-            });
-            this.scene.anims.create({
-                key: "lasermirroren",
-                frames: [
-                    { key: "laserTurn", frame: 31 },
-                    { key: "laserTurn", frame: 3 },
-                    { key: "laserTurn", frame: 7 },
-                    { key: "laserTurn", frame: 11 },
-                    { key: "laserTurn", frame: 15 },
-                    { key: "laserTurn", frame: 19 },
-                    { key: "laserTurn", frame: 23 },
-                    { key: "laserTurn", frame: 27 },
-                ],
-                frameRate: this.animationspeed * 1.5,
-                repeat: -1
-            });
-            this.scene.anims.create({
-                key: "laserhead",
-                frames: [
-                    { key: "laserheads", frame: 0 },
-                    { key: "laserheads", frame: 1 },
-                    { key: "laserheads", frame: 2 },
-                    { key: "laserheads", frame: 3 },
-                    { key: "laserheads", frame: 4 },
-                    { key: "laserheads", frame: 5 },
-                    { key: "laserheads", frame: 6 },
-                    { key: "laserheads", frame: 7 }
-                ],
-                frameRate: this.animationspeed * 1.5,
-                repeat: -1
-            });
-            this.scene.anims.create({
-                key: "lasertail",
-                frames: [
-                    { key: "lasertails", frame: 0 },
-                    { key: "lasertails", frame: 1 },
-                    { key: "lasertails", frame: 2 },
-                    { key: "lasertails", frame: 3 },
-                    { key: "lasertails", frame: 4 },
-                    { key: "lasertails", frame: 5 },
-                    { key: "lasertails", frame: 6 },
-                    { key: "lasertails", frame: 7 }
-                ],
-                frameRate: this.animationspeed * 1.5,
-                repeat: -1
-            });
+            playerAnimations(this.scene, this.animationspeed);
+            laserAnimations(this.scene, this.animationspeed);
             this.scene.anims.create({
                 key: "dooropen",
-                frames: [
-                    { key: "door", frame: 0 },
-                    { key: "door", frame: 1 },
-                    { key: "door", frame: 2 },
-                    { key: "door", frame: 3 },
-                    { key: "door", frame: 4 },
-                    { key: "door", frame: 5 },
-                    { key: "door", frame: 6 },
-                    { key: "door", frame: 7 },
-                    { key: "door", frame: 8 },
-                    { key: "door", frame: 9 },
-                    { key: "door", frame: 10 },
-                    { key: "door", frame: 11 },
-                ],
+                frames: this.scene.anims.generateFrameNumbers("door", { start: 0, end: 11 }),
                 frameRate: this.animationspeed * 0.7,
                 repeat: 0
             });
             this.scene.anims.create({
                 key: "doorclose",
-                frames: [
-                    { key: "door", frame: 11 },
-                    { key: "door", frame: 10 },
-                    { key: "door", frame: 9 },
-                    { key: "door", frame: 8 },
-                    { key: "door", frame: 7 },
-                    { key: "door", frame: 6 },
-                    { key: "door", frame: 5 },
-                    { key: "door", frame: 4 },
-                    { key: "door", frame: 3 },
-                    { key: "door", frame: 2 },
-                    { key: "door", frame: 1 },
-                    { key: "door", frame: 0 },
-                ],
+                frames: this.scene.anims.generateFrameNumbers("door", { start: 11, end: 0 }),
                 frameRate: this.animationspeed * 0.7,
                 repeat: 0
             });
         }
     }
 
+    /////////////////
+    // SOUND FILES //
+    /////////////////
+
+    // Skips sounds already in the cache.
     private loadSFX() {
         for (let i = 0; i < this.sonidos.length; i++) {
             const sonido = this.sonidos[i];
@@ -1158,23 +313,36 @@ export class GamePrepare {
         }
     }
 
+    //////////////////
+    // GAME PRELOAD //
+    //////////////////
+
+    // Loads the level assets before creating animations.
     public prepare() {
         this.loadSprites();
-        this.loadPortalSprites();
+        loadPortalSprites(this.scene);
         this.loadSFX();
         this.scene.load.once("complete", () => {
+            this.addTallTiles("tileset-fogo");
             for (let i = 0; i < this.sonidos.length; i++) {
                 this.sonidos[i].ultimo = -1000;
             }
-            this.createPortalAnimations();
+            createPortalAnimations(this.scene);
             this.createOtherAnimations();
         })
     }
 
+    ////////////////////
+    // EDITOR PRELOAD //
+    ////////////////////
+
+    // Loads editor tiles and animated portals.
     public prepareEditor() {
-        this.loadPortalSprites();
+        this.loadBoardTiles("editorTiles");
+        loadPortalSprites(this.scene);
         this.scene.load.once("complete", () => {
-            this.createPortalAnimations();
+            this.addTallTiles("editorTiles");
+            createPortalAnimations(this.scene);
         })
     }
 }
