@@ -1,4 +1,4 @@
-// ajustes.ts - Saves the language and volume for each profile or guest.
+// ajustes.ts - Saves language and volume settings for players and guests.
 
 import type Phaser from "phaser";
 import { obtenerConfiguracion, guardarConfiguracion } from "../data/api.ts";

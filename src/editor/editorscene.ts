@@ -1,11 +1,13 @@
-// editorscene.ts - Coordinates the board, tools and editor interface.
+// editorscene.ts - Coordinates the editor board, tools and controls.
 
 import Phaser from "phaser";
+import type { BoardCamera } from "../ux-ui/boardCamera.ts";
+import { DEFAULT_COLUMNS, DEFAULT_ROWS } from "../levels/boardSize.ts";
 import { HOLE } from "../game/board/terrain.ts";
 import { COLORES } from "../ux-ui/colores.ts";
 import { GamePrepare } from "../game/gamePrepare.ts";
 import type { EstadoEditor, TransformacionSeleccion } from "./editorTypes.ts";
-import { textosEditor, formasPared, relieves, variantesTiles } from "./editorConfig.ts";
+import { panelMargin, toolsWidth, textosEditor, formasPared, relieves, variantesTiles } from "./editorConfig.ts";
 import { iniciarEditor, actualizarEditor, crearEditor } from "./editorSetup.ts";
 import { getEditorState, restoreEditorState } from "./editorHistory.ts";
 import { solicitarSalida, guardarNivelActual, nivelValido, testearNivel } from "./editorLevel.ts";
@@ -16,21 +18,23 @@ export class EditorScene extends Phaser.Scene {
   nivelId: string | null = null;
 
   // GRID AND PANEL DIMENSIONS
-  columns = 15;
-  rows = 9;
-  cellsize = 32;
+  columns = DEFAULT_COLUMNS;
+  rows = DEFAULT_ROWS;
+  cellsize = 28;
+  view!: BoardCamera;
+  sizeText!: Phaser.GameObjects.Text;
+  darkLayer?: number[][];
+  boardDirty = true;
   tileGraphicSize = 16;
   tileScale = this.cellsize / this.tileGraphicSize;
   board_offset_x = 40;
-  board_offset_y = 128;
+  board_offset_y = 104;
   board_width = this.columns * this.cellsize;
   board_height = this.rows * this.cellsize;
 
-  margenPanel = 24;
-  margenTablero = 16;
-  separacionPaneles = 24;
+  margenPanel = panelMargin;
   arribaPaneles = 88;
-  anchoPanelHerramientas = 220;
+  anchoPanelHerramientas = toolsWidth;
   altoPanelHotbar = 68;
   separacionHotbar = 12;
   anchoPanelTablero = 0;

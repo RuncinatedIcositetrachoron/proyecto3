@@ -1,4 +1,4 @@
-// communityDemoScene.ts - Manages searching for and downloading community levels.
+// communityDemoScene.ts - Handles searches and downloads for community levels.
 
 import { COLORES, colorTexto, oscurecerColor } from "../../ux-ui/colores.ts";
 import Phaser from "phaser";

@@ -1,4 +1,4 @@
-// layers.ts - Creates editor layers and loads the board.
+// layers.ts - Creates the editor layers and loads the board.
 
 import { FLOOR } from "../../game/board/terrain.ts";
 import { obtenerNivel } from "../../levels/niveles.ts";
@@ -80,6 +80,20 @@ export function crearCapas(editor: EditorScene): boolean {
     capa.setAlpha(0.6);
     capa.setVisible(false);
   }
+  editor.tablero.setScale(editor.tileScale);
+  editor.capaPortales.setScale(editor.tileScale);
+  editor.capaVistaPegado.setScale(editor.tileScale);
+  editor.capaVistaPlacasPegado.setScale(editor.tileScale);
+  editor.capaVistaPortalesPegado.setScale(editor.tileScale);
+
+  editor.tablero.setDepth(1);
+  editor.capaPortales.setDepth(2);
+  editor.capaVistaPegado.setDepth(3);
+  editor.capaVistaPortalesPegado.setDepth(4);
+  editor.tablero.fill(editor.tileInvisible);
+  for (const layer of editor.mapa.layers) {
+    if (layer.tilemapLayer) editor.view.onBoard(layer.tilemapLayer);
+  }
   return true;
 }
 
@@ -91,28 +105,11 @@ export function crearCapas(editor: EditorScene): boolean {
 export function cargarTablero(editor: EditorScene): void {
   restaurarTilesVistaPegado(editor);
 
-  editor.tablero.setScale(editor.tileScale);
-  editor.capaPortales.setScale(editor.tileScale);
-  editor.capaVistaPegado.setScale(editor.tileScale);
-  editor.capaVistaPlacasPegado.setScale(editor.tileScale);
-  editor.capaVistaPortalesPegado.setScale(editor.tileScale);
-
-  for (let fila = 0; fila < editor.rows; fila++) {
-    for (let columna = 0; columna < editor.columns; columna++) {
-      editor.mapa.putTileAt(
-        editor.tileInvisible,
-        columna,
-        fila,
-        true,
-        editor.tablero
-      );
-    }
-  }
-
   if (editor.nivelId !== null) {
     const nivel = obtenerNivel(editor.nivelId);
 
     if (nivel !== undefined) {
+      editor.darkLayer = nivel.darkLayer;
       restoreBoardState(editor, nivel.tablero);
 
       if (nivel.portales !== undefined) {
@@ -135,9 +132,4 @@ export function cargarTablero(editor: EditorScene): void {
       editor.estadoGuardado = editor.getEditorState();
     }
   }
-
-  editor.tablero.setDepth(1);
-  editor.capaPortales.setDepth(2);
-  editor.capaVistaPegado.setDepth(3);
-  editor.capaVistaPortalesPegado.setDepth(4);
 }

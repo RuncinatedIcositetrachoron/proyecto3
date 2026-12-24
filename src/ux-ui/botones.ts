@@ -1,4 +1,4 @@
-// botones.ts - Creates buttons and controls their hover and click appearance.
+// botones.ts - Creates buttons and handles hover and click effects.
 
 import { COLORES, colorTexto, oscurecerColor } from "./colores.ts";
 import Phaser from "phaser";

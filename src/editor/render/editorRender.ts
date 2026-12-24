@@ -1,4 +1,4 @@
-// editorRender.ts - Draws terrain, pieces and portals according to each tile's height.
+// editorRender.ts - Draws terrain, objects and portals at the correct height.
 
 import type Phaser from "phaser";
 import { terrainFrame, floorHeight } from "../../game/board/terrain.ts";
@@ -35,13 +35,14 @@ function actualizarCapaRelieve(
   relieve: Phaser.Tilemaps.TilemapLayer
 ) {
   relieve.setVisible(base.visible);
+  if (!base.visible) return;
 
   for (let fila = 0; fila < editor.rows; fila++) {
     for (let columna = 0; columna < editor.columns; columna++) {
       const tile = base.getTileAt(columna, fila);
-
-      if (tile === null || tile.visible === false) {
-        relieve.removeTileAt(columna, fila);
+      const anterior = relieve.getTileAt(columna, fila);
+      if (tile === null || !tile.visible) {
+        if (anterior) relieve.removeTileAt(columna, fila, false, false);
         continue;
       }
 
@@ -62,9 +63,9 @@ function actualizarCapaRelieve(
         base === editor.capaVistaPortalesPegado;
 
       if (indice === -1 || (vistaPegado && fila === 0)) {
-        relieve.removeTileAt(columna, fila);
-      } else {
-        relieve.putTileAt(indice, columna, fila);
+        if (anterior) relieve.removeTileAt(columna, fila, false, false);
+      } else if (!anterior || anterior.index !== indice) {
+        relieve.putTileAt(indice, columna, fila, false);
       }
     }
   }
@@ -200,6 +201,7 @@ function actualizarCapaPortalesAnimados(
 
       if (sprite === undefined) {
         sprite = editor.add.sprite(0, 0, "portal-normal-green", 0);
+        editor.view.onBoard(sprite);
         sprites[posicion] = sprite;
       }
 
@@ -255,6 +257,7 @@ export function mostrarPortalHover(editor: EditorScene): void {
 
   if (editor.hoverPortal === null) {
     editor.hoverPortal = editor.add.sprite(0, 0, "portal-normal-green", 0);
+    editor.view.onBoard(editor.hoverPortal);
   }
 
   configurarPortal(
@@ -314,6 +317,7 @@ function actualizarCapaProfundidad(
         capa.visible === false ||
         tile === null ||
         tile.visible === false ||
+        (capa === editor.tablero && tile.index === editor.tileInvisible) ||
         tile.alpha === 0
       ) {
         if (imagen !== undefined) {
@@ -331,6 +335,7 @@ function actualizarCapaProfundidad(
           tile.index - 1
         );
 
+        editor.view.onBoard(imagen);
         imagen.setOrigin(0.5, 1);
         imagenes[posicion] = imagen;
       }

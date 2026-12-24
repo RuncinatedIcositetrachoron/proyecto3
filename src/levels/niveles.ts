@@ -1,4 +1,4 @@
-// niveles.ts - Manages levels created in the editor and their server saves.
+// niveles.ts - Manages custom levels and saves them to the server.
 
 import { spanish } from "../core/ajustes.ts";
 import { MAX_NOMBRE_NIVEL } from "../ux-ui/camposTexto.ts";
@@ -11,6 +11,7 @@ import {
   esNivelDelEditorBackend
 } from "../data/api.ts";
 import type { NivelBackend } from "../data/api.ts";
+import { addExit, framedBoard, grid, DEFAULT_COLUMNS, DEFAULT_ROWS } from "./boardSize.ts";
 import { apiAEditor } from "./parserApi.ts";
 
 const textoOpciones: string[][] = [
@@ -131,54 +132,13 @@ function crearIdLocal(niveles: Nivel[]): string {
 ////////////////////
 
 // Creates a blank board with a unique name.
-export async function crearNivel(filas: number, columnas: number): Promise<Nivel> {
+export async function crearNivel(filas = DEFAULT_ROWS, columnas = DEFAULT_COLUMNS): Promise<Nivel> {
   const usuario = nombreUsuarioActual();
   const niveles = leerCopia(usuario);
   if (niveles.length >= 60) throw new Error(textoOpciones[2][spanish]);
-  const tablero: number[][] = [];
-
-  for (let fila = 0; fila < filas; fila++) {
-    const nuevaFila: number[] = [];
-
-    for (let columna = 0; columna < columnas; columna++) {
-      nuevaFila.push(1);
-    }
-
-    tablero.push(nuevaFila);
-  }
-
-  for (let x = 0; x < columnas; x++) {
-    tablero[0][x] = 16;
-    tablero[filas - 1][x] = 16;
-    if (!(x == 0 || x == 1 || x == columnas - 1 || x == columnas - 2)) tablero[1][x] = 17;
-    if (!(x == 0 || x == 1 || x == columnas - 1 || x == columnas- 2)) tablero[filas-2][x] = 20;
-  }
-  for (let y = 0; y < filas; y++) {
-    tablero[y][0] = 16;
-    tablero[y][columnas - 1] = 16;
-    if (!(y == 0 || y == 1 || y == filas - 1 || y == filas - 2)) tablero[y][1] = 19;
-    if (!(y == 0 || y == 1 || y == filas - 1 || y == filas - 2)) tablero[y][columnas-2] = 18;
-  }
-  tablero[1][1] = 21;
-  tablero[1][columnas-2] = 22;
-  tablero[filas-2][1] = 24;
-  tablero[filas-2][columnas-2] = 23;
+  const tablero = framedBoard(columnas, filas);
   tablero[2][2] = 66; // TILE JUGADOR
-  const columnaSalida = Math.floor(columnas / 2);
-  tablero[0][columnaSalida] = 69; // PARTE SUPERIOR DE LA PUERTA
-  tablero[0][columnaSalida-1] = 17;
-  tablero[0][columnaSalida+1] = 17;
-  tablero[1][columnaSalida] = 68; // BASE DE LA PUERTA (SEGUNDA FILA)
-  for (let y = 1; y < filas; y++) {
-    for (let x = 0; x < columnas; x++) {
-      if (
-        tablero[y][x] === 39 &&
-        (tablero[y - 1][x] === 39 || tablero[y - 1][x] === 64)
-      ) {
-        tablero[y][x] = 64;
-      }
-    }
-  }
+  addExit(tablero, Math.floor(columnas / 2));
 
   const nuevaId = crearIdLocal(niveles);
 
@@ -452,13 +412,5 @@ export async function duplicarNivel(id: string): Promise<Nivel | undefined> {
 
 // Fills the portal grid with −1.
 export function crearPortalesVacios(filas: number, columnas: number): number[][] {
-  const portales: number[][] = [];
-  for (let fila = 0; fila < filas; fila++) {
-    const nuevaFila: number[] = [];
-    for (let columna = 0; columna < columnas; columna++) {
-      nuevaFila.push(-1);
-    }
-    portales.push(nuevaFila);
-  }
-  return portales;
+  return grid(columnas, filas, -1);
 }

@@ -1,15 +1,13 @@
-// editorTypes.ts - Defines editor state and selection transformations.
+// editorTypes.ts - Defines types for editor state and selection transforms.
+
+import type { BoardData } from "../levels/boardSize.ts";
 
 //////////////////
 // EDITOR STATE //
 //////////////////
 
 // The board, portals and links for one edit.
-export interface EstadoEditor {
-  tablero: number[][];
-  portales: number[][];
-  links: number[][];
-}
+export type EstadoEditor = BoardData;
 
 ///////////////////////////
 // TRANSFORMED SELECTION //

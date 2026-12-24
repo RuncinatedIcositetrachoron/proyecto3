@@ -1,4 +1,4 @@
-// datosDemo.ts - Maintains the guest session and local progress.
+// datosDemo.ts - Stores the current session and saves guest progress locally.
 
 import type { Nivel } from "../levels/niveles.ts";
 

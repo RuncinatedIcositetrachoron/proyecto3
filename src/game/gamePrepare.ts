@@ -1,4 +1,4 @@
-// gamePrepare.ts - Loads textures and sounds used by the game.
+// gamePrepare.ts - Loads textures and sounds for gameplay.
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 // This file stores/preloads all the assets that the game will use, be that text, sound, images,                              //
@@ -161,6 +161,12 @@ export class GamePrepare {
     /////////////////
 
     private loadBoardTiles(key: string) {
+        if (!this.scene.textures.exists("iconosMenu")) {
+            this.scene.load.image("iconosMenu", "assets/icons.png");
+        }
+        if (!this.scene.textures.exists("playerFocus")) {
+            this.scene.load.image("playerFocus", "assets/player-focus.png");
+        }
         this.scene.load.spritesheet(key, "assets/tileset.png", {
             frameWidth: 16,
             frameHeight: 16,

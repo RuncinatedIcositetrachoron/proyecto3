@@ -1,4 +1,4 @@
-// clipboard.ts - Copies and pastes selection layers and their connections.
+// clipboard.ts - Copies and pastes selected tiles, portals and links.
 
 import {
   FLOOR,

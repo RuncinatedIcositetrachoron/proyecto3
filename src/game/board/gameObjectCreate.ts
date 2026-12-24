@@ -1,4 +1,4 @@
-// gameObjectCreate.ts - Builds the board and entities from the level.
+// gameObjectCreate.ts - Builds the board and its objects from level data.
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////////
 // This file takes in the level, reads it and creates its entities.                                   //
@@ -8,13 +8,13 @@
 
 import Phaser from "phaser";
 import { PIT_DROP, FLOOR, HOLE, floorHeight, terrainFrame } from "./terrain.ts";
-import type { GameTypeLevel } from "../../levels/parser.ts";
+import type { GameTypeEntity, GameTypeLevel } from "../../levels/parser.ts";
 import { createEntity, addEntityOutlines } from "./entitySprites.ts";
 import type { Entity, Pit } from "../gameTypes.ts";
 
 export class GameObjectCreate {
     private scene: Phaser.Scene;
-    private level: GameTypeLevel;
+    private level: GameTypeEntity[];
 
     private entities: Entity[] = [];
     private pits: Pit[] = [];
@@ -26,6 +26,8 @@ export class GameObjectCreate {
     public tilesize = 0;
     public offsetX = 0;
     public offsetY = 0;
+    public needsScroll = false;
+    public bounds = new Phaser.Geom.Rectangle();
 
     /////////////////
     // LEVEL SETUP //
@@ -33,7 +35,10 @@ export class GameObjectCreate {
 
     constructor(scene: Phaser.Scene, level: GameTypeLevel) {
         this.scene = scene;
-        this.level = level;
+        this.level = level.entities;
+        this.boardColumns = level.columns;
+        this.boardRows = level.rows;
+        this.sizingCalculation();
     }
 
     //////////////////////
@@ -41,34 +46,21 @@ export class GameObjectCreate {
     //////////////////////
 
     private sizingCalculation() { // calculates screen and object sizes based on level size
-        this.boardRows = 0;
-        this.boardColumns = 0;
-
-        for (let i = 0; i < this.level.length; i++) {
-            const x = this.level[i][1];
-            const y = this.level[i][2];
-
-            if (x + 1 > this.boardColumns) {
-                this.boardColumns = x + 1;
-            }
-
-            if (y + 1 > this.boardRows) {
-                this.boardRows = y + 1;
-            }
-        }
-
         const altoBarra = 68;
         const margen = 12;
         const anchoDisponible = this.scene.scale.width - margen * 2;
         const altoDisponible = this.scene.scale.height - altoBarra - margen * 2;
         const extraSuperior = 8;
         this.pixelmultiplier = Math.min(3.33, anchoDisponible / (this.boardColumns * 16), altoDisponible / (this.boardRows * 16 + extraSuperior));
+        this.needsScroll = this.pixelmultiplier < 2;
+        if (this.needsScroll) this.pixelmultiplier = 2;
         this.tilesize = 16 * this.pixelmultiplier;
         const anchoTablero = this.boardColumns * this.tilesize;
         const altoTablero = this.boardRows * this.tilesize;
         const extra = extraSuperior * this.pixelmultiplier;
         this.offsetX = (this.scene.scale.width - anchoTablero) / 2 + this.tilesize;
         this.offsetY = altoBarra + margen + (altoDisponible - altoTablero - extra) / 2 + extra + this.tilesize;
+        this.bounds.setTo(this.offsetX - this.tilesize, this.offsetY - this.tilesize - extra, anchoTablero, altoTablero + extra);
     }
 
     //////////////////
@@ -339,7 +331,6 @@ export class GameObjectCreate {
 
     // Builds the board and connects its devices.
     public create() {
-        this.sizingCalculation();
         this.readTerrain();
         this.entityCreation();
         this.addFloors();

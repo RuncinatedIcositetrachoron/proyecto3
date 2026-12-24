@@ -1,4 +1,4 @@
-// parserApi.ts - Converts levels between editor and server formats.
+// parserApi.ts - Converts levels between the editor and server formats.
 
 // TIPADO
 

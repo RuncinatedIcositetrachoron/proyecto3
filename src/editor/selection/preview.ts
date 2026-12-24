@@ -1,4 +1,4 @@
-// preview.ts - Previews pasting and checks whether the selection fits on the board.
+// preview.ts - Previews a paste and checks whether the selection fits.
 
 import { cellObject, hasPlate } from "../../game/board/terrain.ts";
 import { COLORES } from "../../ux-ui/colores.ts";
@@ -29,6 +29,7 @@ export function actualizarVistaPegado(editor: EditorScene): void {
     return;
   }
 
+  editor.boardDirty = true;
   const altoSeleccion = editor.seleccionCopiada.length;
   const anchoSeleccion = editor.seleccionCopiada[0].length;
 
@@ -299,6 +300,7 @@ function ocultarTilesDebajoVistaPegado(
 ///////////////////////
 
 export function ocultarVistaPegado(editor: EditorScene): void {
+  if (editor.vistaPegado.visible) editor.boardDirty = true;
   editor.vistaPegado.setVisible(false);
   editor.capaVistaPegado.setVisible(false);
   editor.capaVistaPlacasPegado.setVisible(false);

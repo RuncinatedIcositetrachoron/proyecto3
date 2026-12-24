@@ -1,4 +1,4 @@
-// gamescene.ts - Coordinates turns, animations and the end of the game.
+// gamescene.ts - Runs each turn and handles animations and level completion.
 
 import Phaser from "phaser";
 import type { TransitionScene } from "../core/transitionScene.ts";
@@ -10,6 +10,7 @@ import type { GameUI } from "./ui/gameUI.ts";
 import { GamePrepare } from "./gamePrepare.ts";
 import { GameObjectCreate } from "./board/gameObjectCreate.ts";
 import { GameInputs } from "./gameInputs.ts";
+import { GameCamera } from "./board/gameCamera.ts";
 import { GameBoard } from "./board/gameBoard.ts";
 import { BoardRender } from "./board/boardRender.ts";
 import { GameMovement } from "./movement/gameMovement.ts";
@@ -24,6 +25,7 @@ import type { GameState } from "./gameTypes.ts";
 
 export class GameScene extends Phaser.Scene {
     private board!: GameBoard;
+    private view?: GameCamera;
     private render!: BoardRender;
     private movement!: GameMovement;
     private animation!: MoveAnimation;
@@ -110,9 +112,14 @@ export class GameScene extends Phaser.Scene {
         }
         if (!level) return;
 
-        this.doUI();
-
         const creation = new GameObjectCreate(this, level);
+        this.view = undefined;
+        if (creation.needsScroll) {
+            this.view = new GameCamera(this, creation, () => !this.cargandoNivel && this.motion.menu === 0);
+        }
+        this.doUI();
+        if (this.view) this.view.addingBoard = true;
+
         const entities = creation.create().entities;
         this.board = new GameBoard(creation, entities);
         this.laserLogic = new LaserLogic(this.board);
@@ -129,6 +136,10 @@ export class GameScene extends Phaser.Scene {
         }
         this.renderBoard();
 
+        if (this.view) {
+            const player = entities.find(entity => entity.type === "player");
+            this.view.track(player);
+        }
         this.sounds.start();
         this.cargandoNivel = false;
         if (this.playerHit) this.motion.markDead();
@@ -143,6 +154,7 @@ export class GameScene extends Phaser.Scene {
         // 2. send necessary functions and data to gameUI.ts
         this.ui = crearUI(this, {
             textoOpciones: this.preparation.textoOpciones,
+            largeBoard: this.view !== undefined,
 
             obtenerNombreNivel: () => this.obtenerNombreNivel(),
             obtenerEtiquetaNivel: () => this.obtenerEtiquetaNivel(),
@@ -268,7 +280,9 @@ export class GameScene extends Phaser.Scene {
         this.motion.menu = 1;
         this.motion.inputBuffer = "";
         this.ui.ayudaMovimiento.setVisible(false);
+        if (this.view) this.view.addingBoard = false;
         this.ui.abrirMenuPausa();
+        if (this.view) this.view.addingBoard = true;
     }
 
     ////////////
@@ -350,7 +364,11 @@ export class GameScene extends Phaser.Scene {
             return;
         }
         this.history.push(state);
-        if (this.movement.paradox) this.motion.flashbang();
+        if (this.movement.paradox) {
+            if (this.view) this.view.addingBoard = false;
+            this.motion.flashbang();
+            if (this.view) this.view.addingBoard = true;
+        }
         this.resolveBoard();
         this.animation.animateHeightChanges(player);
         this.sounds.reproducirSonido("paso");
@@ -380,5 +398,6 @@ export class GameScene extends Phaser.Scene {
         } else {
             this.render.lasers.syncLaserClock(this.animationspeed);
         }
+        if (this.view) this.view.follow();
     }
 }

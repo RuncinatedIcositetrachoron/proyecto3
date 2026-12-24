@@ -1,4 +1,4 @@
-// optionsscene.ts - Allows changing language and music and effects volume.
+// optionsscene.ts - Sets the language, music volume and sound effects volume.
 
 import Phaser from "phaser";
 import { COLORES, colorTexto } from "../ux-ui/colores.ts";

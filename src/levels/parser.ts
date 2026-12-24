@@ -1,4 +1,4 @@
-// parser.ts - Converts the editor board into game entities and connections.
+// parser.ts - Converts the editor board into game objects and links.
 
 import { cellObject, cellTerrain, hasPlate, HOLE } from "../game/board/terrain.ts";
 
@@ -24,7 +24,11 @@ export type GameTypeEntity = [
   number? // portal group
 ];
 
-export type GameTypeLevel = GameTypeEntity[];
+export interface GameTypeLevel {
+  columns: number;
+  rows: number;
+  entities: GameTypeEntity[];
+}
 
 //////////////////////
 // PORTAL DIRECTION //
@@ -52,7 +56,7 @@ interface Casilla {
 ////////////////////////
 
 // Finds all objects sharing a cell.
-function leerCasilla(level: GameTypeLevel, x: number, y: number): Casilla {
+function leerCasilla(level: GameTypeEntity[], x: number, y: number): Casilla {
   const casilla: Casilla = {};
 
   for (let i = 0; i < level.length; i++) {
@@ -88,7 +92,7 @@ function leerCasilla(level: GameTypeLevel, x: number, y: number): Casilla {
 ////////////////////////
 
 // Connects the right devices on a shared tile.
-function assignLinks(nivel: NivelParseable, level: GameTypeLevel): void {
+function assignLinks(nivel: NivelParseable, level: GameTypeEntity[]): void {
   if (nivel.links === undefined) {
     return;
   }
@@ -138,7 +142,7 @@ function assignLinks(nivel: NivelParseable, level: GameTypeLevel): void {
 
 // Converts editor cells into game objects.
 export function convertirNivel(nivel: NivelParseable): GameTypeLevel {
-  const level: GameTypeLevel = [];
+  const level: GameTypeEntity[] = [];
 
   for (let y = 0; y < nivel.tablero.length; y++) {
     for (let x = 0; x < nivel.tablero[y].length; x++) {
@@ -264,5 +268,9 @@ export function convertirNivel(nivel: NivelParseable): GameTypeLevel {
 
   assignLinks(nivel, level);
 
-  return level;
+  return {
+    columns: nivel.tablero[0].length,
+    rows: nivel.tablero.length,
+    entities: level
+  };
 }

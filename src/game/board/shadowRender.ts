@@ -1,4 +1,4 @@
-// shadowRender.ts - Clips shadows in pits and portals and prevents overlap.
+// shadowRender.ts - Clips shadows at pits and portals and prevents overlap.
 
 import Phaser from "phaser";
 import type { Bounds, Entity } from "../gameTypes.ts";

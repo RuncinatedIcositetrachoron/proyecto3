@@ -1,4 +1,4 @@
-// levelsscene.ts - Manages the screen for levels created by the user.
+// levelsscene.ts - Manages the player's custom levels.
 
 import { COLORES, colorTexto, oscurecerColor } from "../../ux-ui/colores.ts";
 import Phaser from "phaser";
@@ -10,6 +10,8 @@ import { demo } from "../../data/datosDemo.ts";
 import { NORMAL } from "../../ux-ui/interfazDemo.ts";
 import { abrirExportacionOficiales, abrirImportacionNiveles } from "../../levels/adminNiveles.ts";
 import { TransitionScene } from "../../core/transitionScene.ts";
+import { sizeDialog } from "../../ux-ui/sizeDialog.ts";
+import { DEFAULT_COLUMNS, DEFAULT_ROWS } from "../../levels/boardSize.ts";
 import { mostrarNiveles } from "./levelList.ts";
 
 export class LevelsScene extends Phaser.Scene {
@@ -203,6 +205,34 @@ export class LevelsScene extends Phaser.Scene {
   }
 
   ////////////////////
+  // NEW LEVEL SIZE //
+  ////////////////////
+
+  creandoNivel = false;
+
+  elegirTamano() {
+    if (this.creandoNivel) return;
+    sizeDialog(this, DEFAULT_COLUMNS, DEFAULT_ROWS, false, (columnas, filas) => {
+      this.nuevoNivel(columnas, filas);
+      return true;
+    });
+  }
+
+  private async nuevoNivel(columnas: number, filas: number) {
+    this.creandoNivel = true;
+    try {
+      const nivel = await crearNivel(filas, columnas);
+      if (!this.scene.isActive()) return;
+      const transition = this.scene.get("transition") as TransitionScene;
+      transition.changeScene(this.sys.settings.key, "editor", { nivelId: nivel.id });
+    } catch (error) {
+      window.alert(this.textoOpciones[5][spanish] + String(error));
+    } finally {
+      this.creandoNivel = false;
+    }
+  }
+
+  ////////////////////
   // LIBRARY LAYOUT //
   ////////////////////
 
@@ -236,20 +266,7 @@ export class LevelsScene extends Phaser.Scene {
     this.crearTab(400, 108, 228, 44, this.textoOpciones[4][spanish], COLORES.verdeInactivo, COLORES.verdeHover, false, async () => {
       await this.cerrarNombre(true);
 
-      try {
-        const nivel = await crearNivel(11, 17);
-
-        if (nivel === undefined || nivel === null) {
-          return;
-        }
-
-        const transition = this.scene.get("transition") as TransitionScene;
-        transition.changeScene(this.sys.settings.key, "editor", {
-          nivelId: nivel.id
-        });
-      } catch (error) {
-        window.alert(this.textoOpciones[5][spanish] + String(error));
-      }
+      this.elegirTamano();
     });
 
     this.crearTab(627, 108, 226, 44, this.textoOpciones[20][spanish], COLORES.verdeInactivo, COLORES.verdeHover, false, async () => {

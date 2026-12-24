@@ -1,4 +1,4 @@
-// linkRules.ts - Validates connections between plates, receivers, emitters and portals.
+// linkRules.ts - Checks which devices can be linked.
 
 import type { EditorScene } from "../editorscene.ts";
 import { hayPortalEn, hayPlacaEn } from "../board/editorTerrain.ts";

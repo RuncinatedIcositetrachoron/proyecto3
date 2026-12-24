@@ -1,4 +1,4 @@
-// linkRender.ts - Draws links between devices and inversion indicators.
+// linkRender.ts - Draws links and marks inverted signals.
 
 import type Phaser from "phaser";
 import { COLORES } from "../../ux-ui/colores.ts";

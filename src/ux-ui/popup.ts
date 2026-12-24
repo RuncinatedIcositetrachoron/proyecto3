@@ -1,4 +1,4 @@
-// popup.ts - Displays notices and asks for confirmation before executing an action.
+// popup.ts - Shows alerts and confirmation dialogs.
 
 import { COLORES, colorTexto, oscurecerColor } from "./colores.ts";
 import Phaser from "phaser";

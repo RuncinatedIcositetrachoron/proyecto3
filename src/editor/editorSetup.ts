@@ -1,4 +1,4 @@
-// editorSetup.ts - Prepares the board, connects controls and updates the editor view.
+// editorSetup.ts - Sets up the board, binds controls and updates the editor.
 
 import { COLORES } from "../ux-ui/colores.ts";
 import type { EditorScene } from "./editorscene.ts";
@@ -15,6 +15,7 @@ import { ocultarTooltipLink, actualizarTooltipLink, crearGraficosLink } from "./
 import { actualizarVistaLink, actualizarLinks } from "./links/linkRender.ts";
 import { crearTooltipTile } from "./ui/tooltips.ts";
 import { actualizarRelieves, actualizarProfundidad } from "./render/editorRender.ts";
+import { crearVista, ajustarVista, desplazarBorde } from "./ui/editorView.ts";
 import { crearEncabezado } from "./ui/header.ts";
 import { registrarMovimiento, registrarClick } from "./input/pointer.ts";
 import { registrarTeclado } from "./input/keyboard.ts";
@@ -32,6 +33,10 @@ export function iniciarEditor(editor: EditorScene, data: { nivelId?: string } = 
     editor.nivelId = null;
   }
 
+  editor.boardDirty = true;
+  editor.darkLayer = undefined;
+  editor.hoverGrupo = [];
+  editor.ocultasGrupo = [];
   editor.vistaTerrenoPegado = [];
   editor.casillasBorradas = [];
   editor.estadoGuardado = null;
@@ -109,16 +114,15 @@ export function actualizarEditor(editor: EditorScene): void {
     editor.actualizarInterfaz();
   }
 
+  desplazarBorde(editor);
   actualizarLinks(editor);
 
-  const valido = editor.nivelValido();
-  const puedeGuardar = valido && hayCambiosSinGuardar(editor);
-
-  if (
-    valido !== editor.nivelValidoAnterior ||
-    puedeGuardar !== editor.puedeGuardarAnterior
-  ) {
-    editor.actualizarInterfaz();
+  if (editor.boardDirty) {
+    const valido = editor.nivelValido();
+    const puedeGuardar = valido && hayCambiosSinGuardar(editor);
+    if (valido !== editor.nivelValidoAnterior || puedeGuardar !== editor.puedeGuardarAnterior) {
+      editor.actualizarInterfaz();
+    }
   }
 
   if (
@@ -136,8 +140,11 @@ export function actualizarEditor(editor: EditorScene): void {
     ocultarVistaPegado(editor);
   }
 
-  actualizarRelieves(editor);
-  actualizarProfundidad(editor);
+  if (editor.boardDirty) {
+    actualizarRelieves(editor);
+    actualizarProfundidad(editor);
+    editor.boardDirty = false;
+  }
 
   if (
     editor.herramienta !== editor.linkTool &&
@@ -161,7 +168,6 @@ export function crearEditor(editor: EditorScene): void {
   if (!crearCapas(editor)) return;
   crearGraficosLink(editor);
   cargarTablero(editor);
-  registrarClick(editor);
 
   editor.rectanguloSeleccion = editor.add.rectangle(
     0,
@@ -172,6 +178,7 @@ export function crearEditor(editor: EditorScene): void {
     0.25
   );
 
+  editor.view.onBoard(editor.rectanguloSeleccion);
   editor.rectanguloSeleccion.setOrigin(0, 0);
   editor.rectanguloSeleccion.setStrokeStyle(2, COLORES.verdeHover, 1);
   editor.rectanguloSeleccion.setDepth(6);
@@ -180,6 +187,7 @@ export function crearEditor(editor: EditorScene): void {
   registrarTeclado(editor);
 
   editor.vistaPegado = editor.add.rectangle(0, 0, 1, 1);
+  editor.view.onBoard(editor.vistaPegado);
   editor.vistaPegado.setOrigin(0);
   editor.vistaPegado.setFillStyle(COLORES.blanco, 0.25);
   editor.vistaPegado.setStrokeStyle(2, COLORES.blanco);
@@ -200,6 +208,9 @@ export function crearEditor(editor: EditorScene): void {
   crearTexturasParedes(editor);
   crearHotbar(editor);
   crearControlesSeleccion(editor);
+  crearVista(editor);
+  ajustarVista(editor);
+  registrarClick(editor);
 
   crearTooltipTile(editor);
 
@@ -235,4 +246,5 @@ export function crearEditor(editor: EditorScene): void {
 
   actualizarRelieves(editor);
   actualizarProfundidad(editor);
+  editor.boardDirty = false;
 }

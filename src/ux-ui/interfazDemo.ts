@@ -1,4 +1,4 @@
-// interfazDemo.ts - Shares menu controls and text styles.
+// interfazDemo.ts - Provides shared menu controls and text styles.
 
 import { COLORES, colorTexto } from "./colores.ts";
 import Phaser from 'phaser';

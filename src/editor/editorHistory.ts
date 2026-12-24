@@ -1,8 +1,9 @@
-// editorHistory.ts - Saves board changes for undo and redo.
+// editorHistory.ts - Tracks board changes for undo and redo.
 
 import type { EditorScene } from "./editorscene.ts";
 import type { EstadoEditor } from "./editorTypes.ts";
 import { obtenerTileCodificado, colocarTileCodificado } from "./board/editorTerrain.ts";
+import { cambiarCapas } from "./board/resize.ts";
 import { quitarSeleccion } from "./selection/selection.ts";
 import { copiarLinks } from "./selection/geometry.ts";
 import { orientarPortalEnTile } from "./board/portals.ts";
@@ -79,6 +80,7 @@ export function saveIfChanged(editor: EditorScene): void {
     return;
   }
 
+  editor.boardDirty = true;
   editor.undoHistory.push(editor.lastState);
   editor.redoHistory = [];
   editor.lastState = currentState;
@@ -181,7 +183,8 @@ export function getEditorState(editor: EditorScene): EstadoEditor {
   return {
     tablero: getBoardState(editor),
     portales: getPortalState(editor),
-    links: copiarLinks(editor)
+    links: copiarLinks(editor),
+    darkLayer: editor.darkLayer
   };
 }
 
@@ -223,6 +226,13 @@ export function restorePortalState(editor: EditorScene, state: number[][]): void
 
 // Restores all three parts of an edit.
 export function restoreEditorState(editor: EditorScene, state: EstadoEditor): void {
+  const rows = state.tablero.length;
+  const columns = state.tablero[0].length;
+  if (columns !== editor.columns || rows !== editor.rows) {
+    cambiarCapas(editor, columns, rows);
+  }
+  editor.darkLayer = state.darkLayer;
+  editor.boardDirty = true;
   restoreBoardState(editor, state.tablero);
   restorePortalState(editor, state.portales);
 

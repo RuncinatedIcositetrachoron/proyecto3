@@ -1,4 +1,4 @@
-// levelselectscene.ts - Allows choosing an official level and checking progress.
+// levelselectscene.ts - Shows progress and lets players choose an official level.
 
 import { COLORES, colorTexto as textoColor, oscurecerColor } from "../../ux-ui/colores.ts";
 import Phaser from "phaser";

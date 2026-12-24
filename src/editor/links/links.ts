@@ -1,4 +1,4 @@
-// links.ts - Creates, reverses and deletes links in the editor.
+// links.ts - Creates, inverts and removes links.
 
 import type Phaser from "phaser";
 import type { EditorScene } from "../editorscene.ts";

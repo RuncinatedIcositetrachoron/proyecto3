@@ -1,4 +1,4 @@
-// selection.ts - Defines and moves the selected area in the editor.
+// selection.ts - Sets and moves the selection area.
 
 import { COLORES } from "../../ux-ui/colores.ts";
 import type { EditorScene } from "../editorscene.ts";

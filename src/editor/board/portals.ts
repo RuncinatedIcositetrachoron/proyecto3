@@ -1,4 +1,4 @@
-// portals.ts - Places and orients portals over editor pieces.
+// portals.ts - Places, pairs and orients portals in the editor.
 
 import { esParedExteriorPortal } from "../../game/portals/portales.ts";
 import type { EditorScene } from "../editorscene.ts";
@@ -41,8 +41,9 @@ export function obtenerPortal(
   const arriba =
     editor.board_offset_y + editor.mouseY * editor.cellsize;
 
-  const x = pointerX - izquierda;
-  const y = pointerY - arriba;
+  const point = editor.view.world(pointerX, pointerY);
+  const x = point.x - izquierda;
+  const y = point.y - arriba;
 
   const distanciaArriba = y;
   const distanciaDerecha = editor.cellsize - x;

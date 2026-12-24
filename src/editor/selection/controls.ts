@@ -1,6 +1,6 @@
-// controls.ts - Shows controls for rotating and flipping the selection.
+// controls.ts - Shows controls for rotating and flipping a selection.
 
-import type Phaser from "phaser";
+import Phaser from "phaser";
 import { COLORES, colorTexto } from "../../ux-ui/colores.ts";
 import { spanish } from "../../core/ajustes.ts";
 import type { EditorScene } from "../editorscene.ts";
@@ -9,7 +9,6 @@ import { restaurarTileHover } from "../render/hover.ts";
 import { colocarTileCodificado, actualizarParedesConexas } from "../board/editorTerrain.ts";
 import { ubicarSeleccion } from "./selection.ts";
 import { borrarSeleccion } from "../board/editTiles.ts";
-import { obtenerInicioPegado } from "./geometry.ts";
 import { obtenerRotacionSeleccion } from "./rotate.ts";
 import { actualizarVistaPegado, restaurarTilesVistaPegado } from "./preview.ts";
 import { saveIfChanged } from "../editorHistory.ts";
@@ -88,8 +87,22 @@ export function actualizarControlesSeleccion(editor: EditorScene): void {
   if (editor.controlesSeleccion === null) {
     return;
   }
-  const visible = editor.haySeleccion && !editor.arrastrandoSeleccion && !editor.seleccionando &&
-    editor.herramienta === editor.selectTool && editor.popupSalida === null && !editor.bloquearMouseHastaSoltar;
+  const view = editor.view;
+  const first = view.screen(
+    editor.board_offset_x + editor.seleccionIzquierda * editor.cellsize,
+    editor.board_offset_y + editor.seleccionArriba * editor.cellsize
+  );
+  const last = view.screen(
+    editor.board_offset_x + (editor.seleccionDerecha + 1) * editor.cellsize,
+    editor.board_offset_y + (editor.seleccionAbajo + 1) * editor.cellsize
+  );
+  const camera = editor.cameras.main;
+  const onScreen = last.x > camera.x && last.y > camera.y &&
+    first.x < camera.x + camera.width && first.y < camera.y + camera.height;
+  const seleccionActiva = editor.haySeleccion && editor.herramienta === editor.selectTool;
+  const arrastrando = view.dragging || editor.arrastrandoSeleccion || editor.seleccionando;
+  const bloqueado = editor.popupSalida !== null || editor.bloquearMouseHastaSoltar;
+  const visible = seleccionActiva && onScreen && !arrastrando && !bloqueado;
   editor.controlesSeleccion.setVisible(visible);
   if (!visible) {
     editor.controlesSeleccion.getData("ocultarTooltip")();
@@ -99,17 +112,13 @@ export function actualizarControlesSeleccion(editor: EditorScene): void {
     }
     return;
   }
-  const inicio = editor.arrastrandoSeleccion ? obtenerInicioPegado(editor) : { x: editor.seleccionIzquierda, y: editor.seleccionArriba };
-  const ancho = editor.arrastrandoSeleccion ? editor.seleccionCopiada[0].length : editor.seleccionDerecha - inicio.x + 1;
-  const izquierda = editor.board_offset_x + inicio.x * editor.cellsize;
-  const arriba = editor.board_offset_y + inicio.y * editor.cellsize;
-  const derecha = izquierda + ancho * editor.cellsize;
-  const limiteDerecho = editor.scale.width - editor.margenPanel - editor.anchoPanelHerramientas - 6;
-  let x = derecha + 6;
-  if (x + 28 > limiteDerecho) {
-    x = izquierda - 34;
-  }
-  editor.controlesSeleccion.setPosition(Math.round(Math.max(4, x)), Math.round(Math.max(4, Math.min(arriba, editor.scale.height - 64))));
+  const right = camera.x + camera.width - 32;
+  const bottom = camera.y + camera.height - 64;
+  let x = last.x + 6;
+  if (x > right) x = first.x - 34;
+  x = Phaser.Math.Clamp(x, camera.x + 4, right);
+  const y = Phaser.Math.Clamp(first.y, camera.y + 4, bottom);
+  editor.controlesSeleccion.setPosition(Math.round(x), Math.round(y));
   const transformaciones: TransformacionSeleccion[][] = [["horario", "antihorario"], ["voltear", "voltearVertical"]];
   for (let i = 0; i < editor.botonesTransformacion.length; i++) {
     const boton = editor.botonesTransformacion[i];

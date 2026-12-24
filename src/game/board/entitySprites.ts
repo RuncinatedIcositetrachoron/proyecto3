@@ -1,4 +1,4 @@
-// entitySprites.ts - Creates sprites and outlines for each object type.
+// entitySprites.ts - Creates sprites and outlines for each object.
 
 import type Phaser from "phaser";
 import type { GameTypeEntity } from "../../levels/parser.ts";

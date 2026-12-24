@@ -1,4 +1,4 @@
-// gameBoard.ts - Resolves board collisions, connections and signals.
+// gameBoard.ts - Handles collisions, links and signals on the board.
 
 import type { Entity, GameState } from "../gameTypes.ts";
 import type { GameObjectCreate } from "./gameObjectCreate.ts";

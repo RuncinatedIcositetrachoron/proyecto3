@@ -1,4 +1,4 @@
-// editTiles.ts - Places and removes pieces, plates and pits on the board.
+// editTiles.ts - Places and removes objects, pressure plates and pits.
 
 import { FLOOR, HOLE } from "../../game/board/terrain.ts";
 import type { EditorScene } from "../editorscene.ts";

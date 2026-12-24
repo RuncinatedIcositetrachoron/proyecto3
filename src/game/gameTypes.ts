@@ -1,4 +1,4 @@
-// gameTypes.ts - Defines entities, game state and portal boundaries.
+// gameTypes.ts - Defines types for game state, entities and portal bounds.
 
 import type Phaser from "phaser";
 

@@ -1,4 +1,4 @@
-// levelGrid.ts - Draws the official level grid and pagination controls.
+// levelGrid.ts - Draws the official level grid and page controls.
 
 import { COLORES, colorTexto as textoColor } from "../../ux-ui/colores.ts";
 import { spanish } from "../../core/ajustes.ts";

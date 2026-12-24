@@ -1,4 +1,4 @@
-// gameAnimations.ts - Registers Lindsey, laser and portal animations.
+// gameAnimations.ts - Registers animations for Lindsey, lasers and portals.
 
 import type Phaser from "phaser";
 import { COLORES_PORTALES } from "./portals/portales.ts";

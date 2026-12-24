@@ -1,4 +1,4 @@
-// portalRender.ts - Clips sprites on both sides of a portal during a crossing.
+// portalRender.ts - Clips sprites on both sides of a portal crossing.
 
 import Phaser from "phaser";
 import { configurarPortal, esParedExteriorPortal, actualizarEstadoPortal } from "./portales.ts";
@@ -114,7 +114,14 @@ export class PortalRender {
         const unit = this.creation.pixelmultiplier;
         const x = plane.host.sprite.x;
         const y = plane.host.sprite.y + this.creation.heightOffset(plane.host.visualZ);
-        const bounds = { left: 0, top: 0, right: this.scene.scale.width, bottom: this.scene.scale.height };
+        const board = this.creation.bounds;
+        const margin = this.creation.tilesize * 2;
+        const bounds = {
+            left: board.left - margin,
+            top: board.top - margin,
+            right: board.right + margin,
+            bottom: board.bottom + margin
+        };
         switch (plane.dir) {
             case 0:
                 bounds.bottom = y - 23 * unit;

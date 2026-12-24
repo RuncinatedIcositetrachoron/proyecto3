@@ -1,4 +1,4 @@
-// linkHover.ts - Detects the link under the cursor and displays its state.
+// linkHover.ts - Finds the link under the cursor and shows its state.
 
 import { COLORES, colorTexto } from "../../ux-ui/colores.ts";
 import { spanish } from "../../core/ajustes.ts";
@@ -102,6 +102,10 @@ function buscarExtremoLink(editor: EditorScene, x: number, y: number): boolean {
 
 // Picks the NOT marker or nearest line.
 export function buscarLinkEnPunto(editor: EditorScene, x: number, y: number, soloControl: boolean = false): number {
+  if (!editor.view.contains(x, y)) return -1;
+  const point = editor.view.world(x, y);
+  x = point.x;
+  y = point.y;
   if (buscarExtremoLink(editor, x, y)) {
     return -1;
   }
@@ -153,6 +157,9 @@ export function crearGraficosLink(editor: EditorScene): void {
   editor.graficosNotLinks = editor.add.graphics().setDepth(11);
 
   editor.graficosLinkTemporal = editor.add.graphics();
+  editor.view.onBoard(editor.graficosLinks);
+  editor.view.onBoard(editor.graficosNotLinks);
+  editor.view.onBoard(editor.graficosLinkTemporal);
   editor.graficosLinkTemporal.setDepth(8);
   editor.bordeTooltipLink = editor.add.rectangle(0, 0, 1, 1, COLORES.panel);
   editor.bordeTooltipLink.setOrigin(0, 0).setStrokeStyle(2, COLORES.normal).setDepth(1000).setVisible(false);

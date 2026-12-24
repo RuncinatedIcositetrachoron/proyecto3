@@ -1,4 +1,4 @@
-// loadingscene.ts - Displays loading progress before entering the menu.
+// loadingscene.ts - Shows loading progress before the main menu opens.
 
 import Phaser from "phaser";
 import { COLORES } from "../ux-ui/colores.ts";

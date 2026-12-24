@@ -1,4 +1,4 @@
-// tooltips.ts - Shows the name and shortcuts for each tool.
+// tooltips.ts - Shows tool names and keyboard shortcuts.
 
 import Phaser from "phaser";
 import { HOLE } from "../../game/board/terrain.ts";

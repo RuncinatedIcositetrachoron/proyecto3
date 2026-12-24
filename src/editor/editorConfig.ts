@@ -1,4 +1,16 @@
-// editorConfig.ts - Defines toolbar text, shapes and variants.
+// editorConfig.ts - Defines tool labels, tile shapes and variants.
+
+export const panelMargin = 24;
+export const toolsWidth = 220;
+
+export function boardPanel(width: number) {
+  const gap = 24;
+  return {
+    width: width - 2 * panelMargin - gap - toolsWidth,
+    height: 340,
+    margin: 16
+  };
+}
 
 /////////////////
 // EDITOR TEXT //

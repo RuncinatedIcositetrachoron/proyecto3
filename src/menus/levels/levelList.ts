@@ -1,4 +1,4 @@
-// levelList.ts - Shows user levels and the actions available for each one.
+// levelList.ts - Lists the player's levels and available actions.
 
 import { COLORES, colorTexto } from "../../ux-ui/colores.ts";
 import Phaser from "phaser";

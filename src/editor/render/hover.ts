@@ -24,10 +24,12 @@ export function updateHoveredCell(
   pointerX: number,
   pointerY: number
 ): void {
-  const localX = pointerX - editor.board_offset_x;
-  const localY = pointerY - editor.board_offset_y;
+  const point = editor.view.world(pointerX, pointerY);
+  const localX = point.x - editor.board_offset_x;
+  const localY = point.y - editor.board_offset_y;
 
   const inside_board =
+    editor.view.contains(pointerX, pointerY) &&
     localX >= 0 &&
     localX < editor.board_width &&
     localY >= 0 &&
@@ -180,6 +182,7 @@ export function actualizarHoverTile(editor: EditorScene) {
         frame
       );
 
+      editor.view.onBoard(imagen);
       imagen.setOrigin(0.5, 1);
       imagen.setScale(editor.tileScale);
       imagen.setAlpha(0.6);
@@ -208,6 +211,7 @@ export function actualizarHoverTile(editor: EditorScene) {
         indiceRelieve - 1
       );
 
+      editor.view.onBoard(imagenRelieve);
       imagenRelieve.setDisplaySize(editor.cellsize, editor.cellsize);
       imagenRelieve.setAlpha(0.6);
       imagenRelieve.setDepth(profundidadFila(editor, y, 9));
@@ -227,6 +231,7 @@ export function actualizarHoverTile(editor: EditorScene) {
 
 // Reveals tiles hidden by the last preview.
 export function restaurarTileHover(editor: EditorScene) {
+  editor.boardDirty = true;
   if (editor.hoverPortal !== null) {
     editor.hoverPortal.setVisible(false);
   }

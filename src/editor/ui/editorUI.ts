@@ -1,5 +1,7 @@
-// editorUI.ts - Draws panels and updates the state of editor controls.
+// editorUI.ts - Draws editor panels and updates the controls.
 
+import { boardPanel } from "../editorConfig.ts";
+import { BoardCamera } from "../../ux-ui/boardCamera.ts";
 import type Phaser from "phaser";
 import { COLORES, colorTexto, oscurecerColor } from "../../ux-ui/colores.ts";
 import { spanish } from "../../core/ajustes.ts";
@@ -147,7 +149,7 @@ export function actualizarInterfaz(editor: EditorScene): void {
         editor.textoEstado.setText(editor.textoOpciones[12][spanish]);
       }
       editor.textoEstado.setColor(colorTexto(COLORES.naranja));
-    } else if (hayCambiosSinGuardar(editor)) {
+    } else if (puedeGuardar) {
       editor.textoEstado.setText(editor.textoOpciones[13][spanish]);
       editor.textoEstado.setColor(colorTexto(COLORES.amarillo));
     } else {
@@ -179,38 +181,19 @@ export function actualizarInterfaz(editor: EditorScene): void {
 
 // Frames the editable grid.
 export function crearFondoTablero(editor: EditorScene): void {
-  const margen = editor.margenTablero;
-  const anchoDisponible = editor.scale.width - editor.margenPanel * 2 -
-    editor.separacionPaneles - editor.anchoPanelHerramientas;
-  const altoDisponible = editor.scale.height - editor.margenPanel -
-    editor.arribaPaneles - editor.altoPanelHotbar - editor.separacionHotbar;
-  const tamañoCelda = Math.min(
-    32,
-    (anchoDisponible - margen * 2) / editor.columns,
-    (altoDisponible - margen * 2) / editor.rows
-  );
-
-  editor.cellsize = Math.max(2, Math.floor(tamañoCelda / 2) * 2);
-  editor.tileScale = editor.cellsize / editor.tileGraphicSize;
+  const x = editor.margenPanel;
+  const y = editor.arribaPaneles;
+  const { width, height, margin } = boardPanel(editor.scale.width);
+  editor.anchoPanelTablero = width;
+  editor.board_offset_x = x + margin;
+  editor.board_offset_y = y + margin;
   editor.board_width = editor.columns * editor.cellsize;
   editor.board_height = editor.rows * editor.cellsize;
+  editor.yHotbar = y + height + editor.separacionHotbar + editor.altoPanelHotbar / 2;
 
-  editor.anchoPanelTablero = editor.board_width + margen * 2;
-
-  const centroX = editor.margenPanel + anchoDisponible / 2;
-  const arriba = editor.arribaPaneles;
-  editor.board_offset_x = centroX - editor.board_width / 2;
-  editor.board_offset_y = arriba + margen;
-  const abajo = editor.board_offset_y + editor.board_height + margen;
-  editor.yHotbar = abajo + editor.separacionHotbar + editor.altoPanelHotbar / 2;
-
-  const fondo = editor.add.rectangle(
-    centroX,
-    (arriba + abajo) / 2,
-    editor.anchoPanelTablero,
-    abajo - arriba,
-    COLORES.panel
-  );
+  editor.view = new BoardCamera(editor, x, y, width, height, margin);
+  editor.cameras.main.setBackgroundColor(COLORES.panel);
+  const fondo = editor.add.rectangle(x + width / 2, y + height / 2, width, height);
 
   fondo.setStrokeStyle(4, COLORES.borde);
   fondo.setDepth(-1);

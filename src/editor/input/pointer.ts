@@ -1,4 +1,4 @@
-// pointer.ts - Handles clicks and drags over the board.
+// pointer.ts - Handles clicks and drags on the board.
 
 import type Phaser from "phaser";
 import type { EditorScene } from "../editorscene.ts";
@@ -45,6 +45,7 @@ export function registrarClick(editor: EditorScene): void {
   });
 
   editor.input.on("pointerdown", (mouse: Phaser.Input.Pointer) => {
+    if (editor.view.dragging) return;
     editor.casillasBorradas = [];
     if (editor.popupSalida !== null || editor.bloquearMouseHastaSoltar) {
       return;
@@ -55,17 +56,6 @@ export function registrarClick(editor: EditorScene): void {
 
     cerrarSubHotbar(editor);
     editor.clickEnHotbar = false;
-
-    if (mouse.button === 2 && editor.herramienta === editor.linkTool) {
-      reiniciarClickLink(editor);
-      const indice = buscarLinkEnPunto(editor, mouse.worldX, mouse.worldY, true);
-
-      if (indice !== -1) {
-        alternarNotLink(editor, indice);
-      }
-
-      return;
-    }
 
     if (mouse.button !== 0) {
       return;
@@ -140,6 +130,10 @@ export function registrarClick(editor: EditorScene): void {
 // Binds the drag and release handlers.
 export function registrarMovimiento(editor: EditorScene): void {
   editor.input.on("pointermove", (mouse: Phaser.Input.Pointer) => {
+    if (editor.view.dragging) {
+      editor.view.drag(mouse, mouse.rightButtonDown() ? 4 : 0);
+      return;
+    }
     if (editor.popupSalida !== null || editor.bloquearMouseHastaSoltar || editor.controlSeleccionPulsado === mouse.id) {
       return;
     }
@@ -147,7 +141,6 @@ export function registrarMovimiento(editor: EditorScene): void {
       return;
     }
 
-    editor.actualizarInterfaz();
     actualizarHotbar(editor);
     updateHoveredCell(editor, mouse.worldX, mouse.worldY);
 
@@ -209,6 +202,14 @@ export function registrarMovimiento(editor: EditorScene): void {
   });
 
   editor.input.on("pointerup", (mouse: Phaser.Input.Pointer) => {
+    if (editor.view.dragging) {
+      if (mouse.button === 2 && !editor.view.dragMoved && editor.herramienta === editor.linkTool) {
+        reiniciarClickLink(editor);
+        const indice = buscarLinkEnPunto(editor, mouse.x, mouse.y, true);
+        if (indice !== -1) alternarNotLink(editor, indice);
+      }
+      return;
+    }
     if (editor.controlSeleccionPulsado === mouse.id) {
       editor.controlSeleccionPulsado = null;
       return;
@@ -216,12 +217,11 @@ export function registrarMovimiento(editor: EditorScene): void {
     if (editor.punteroArrastre !== null && editor.punteroArrastre !== mouse.id) {
       return;
     }
-    if (editor.popupSalida !== null) {
-      return;
-    }
-
     if (editor.bloquearMouseHastaSoltar) {
       editor.bloquearMouseHastaSoltar = false;
+      return;
+    }
+    if (editor.popupSalida !== null) {
       return;
     }
 

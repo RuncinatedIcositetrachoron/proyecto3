@@ -1,4 +1,4 @@
-// groups.ts - Identifies pieces that occupy multiple tiles.
+// groups.ts - Finds objects that span multiple tiles.
 
 import type { EditorScene } from "../editorscene.ts";
 

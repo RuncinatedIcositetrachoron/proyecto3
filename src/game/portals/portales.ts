@@ -1,4 +1,4 @@
-// portales.ts - Orients portals and changes their appearance when opening or closing.
+// portales.ts - Sets portal orientation and switches between open and closed sprites.
 
 import Phaser from "phaser";
 

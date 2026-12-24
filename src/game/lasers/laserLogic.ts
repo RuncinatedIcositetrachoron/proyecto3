@@ -1,4 +1,4 @@
-// laserLogic.ts - Calculates activated receivers and detects signal cycles.
+// laserLogic.ts - Traces beams, updates receivers and detects signal loops.
 
 import { DX, DY, opposite } from "../board/gameBoard.ts";
 import type { GameBoard } from "../board/gameBoard.ts";

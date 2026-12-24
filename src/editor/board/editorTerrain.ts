@@ -1,4 +1,4 @@
-// editorTerrain.ts - Determines what can be placed on each tile and how walls connect.
+// editorTerrain.ts - Checks tile placement and connects adjacent walls.
 
 import {
   FLOOR,

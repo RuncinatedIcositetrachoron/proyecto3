@@ -1,4 +1,4 @@
-// keyboard.ts - Assigns the editor keyboard shortcuts.
+// keyboard.ts - Binds keyboard shortcuts in the editor.
 
 import Phaser from "phaser";
 import type { EditorScene } from "../editorscene.ts";
@@ -162,6 +162,7 @@ export function registrarTeclado(editor: EditorScene): void {
 
     if (control && tecla === "z" && evento.shiftKey === false) {
       evento.preventDefault();
+      evento.stopPropagation();
       undo(editor);
     }
 
@@ -170,6 +171,7 @@ export function registrarTeclado(editor: EditorScene): void {
       (control && evento.shiftKey && tecla === "z")
     ) {
       evento.preventDefault();
+      evento.stopPropagation();
       redo(editor);
     }
   };

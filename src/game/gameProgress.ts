@@ -1,4 +1,4 @@
-// gameProgress.ts - Records victories and manages restart and progression to the next level.
+// gameProgress.ts - Records wins, restarts levels and advances to the next one.
 
 import type Phaser from "phaser";
 import { spanish } from "../core/ajustes.ts";

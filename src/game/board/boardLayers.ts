@@ -1,4 +1,4 @@
-// boardLayers.ts - Orders pieces and lasers by row and height.
+// boardLayers.ts - Sets the draw order of objects and lasers by row and height.
 
 import type { Entity } from "../gameTypes.ts";
 import type { GameObjectCreate } from "./gameObjectCreate.ts";

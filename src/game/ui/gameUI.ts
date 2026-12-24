@@ -1,4 +1,4 @@
-// gameUI.ts - Builds the pause menu and game notifications.
+// gameUI.ts - Builds the pause menu and in-game prompts.
 
 /////////////////////////////////////////////////////////////////////////////////////////////
 // This file creates the top bar, tutorials, and pause menu                                //
@@ -21,6 +21,7 @@ export interface TutorialNivel {
 // the info it gets from gamescene, the functions it needs to run, etc.
 export interface GameUIOptions {
     textoOpciones: string[][];
+    largeBoard: boolean;
 
     obtenerNombreNivel: () => string;
     obtenerEtiquetaNivel: () => { texto: string; color: string };

@@ -264,7 +264,6 @@ export class LaserRender {
 
     private setSectionAlpha(beam: LaserVisual[], start: number, end: number, overlap: number) {
         const alpha = 1 - 0.65 * Math.min(1, overlap);
-
         for (let i = start; i < end; i++) {
             const segment = beam[i];
             segment.sprite.setAlpha(alpha);
@@ -276,19 +275,16 @@ export class LaserRender {
     // Fades only the stretch above Lindsey's pit.
     public fadeLasersAbovePlayer(player: Entity) {
         const size = this.creation.tilesize;
-
         for (const beam of this.beams) {
             if (!beam) continue;
 
             let start = 0;
             let overlap = 0;
             let wasPit = false;
-
             for (let i = 0; i < beam.length; i++) {
                 const segment = beam[i];
                 const z = segment.source.visualZ;
                 const rowY = segment.sprite.y - this.creation.heightOffset(z);
-
                 const col = Math.round((segment.sprite.x - this.creation.offsetX) / size);
                 const row = Math.round(this.creation.rowAt(rowY));
                 const overPit = this.creation.floorZ(col, row) < 0;
@@ -298,14 +294,11 @@ export class LaserRender {
                     start = i;
                     overlap = 0;
                 }
-
                 wasPit = overPit;
 
                 if (!overPit || z <= player.visualZ) continue;
-
                 const dx = Math.abs(segment.sprite.x - player.sprite.x) / size;
                 const dy = Math.abs(rowY - player.sprite.y) / size;
-
                 if (dx >= 1 || dy >= 1) continue;
 
                 const height = Math.min(1, z - player.visualZ);

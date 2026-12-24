@@ -1,4 +1,4 @@
-// tileIcons.ts - Builds each piece icon from its tiles.
+// tileIcons.ts - Builds hotbar icons from tiles.
 
 import Phaser from "phaser";
 import { COLORES } from "../../ux-ui/colores.ts";

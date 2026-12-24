@@ -1,4 +1,4 @@
-// usuariosDemoScene.ts - Manages sign-in, registration and guest access.
+// usuariosDemoScene.ts - Handles sign-in, registration and guest access.
 
 import { COLORES, colorTexto as textoColor } from "../../ux-ui/colores.ts";
 import type Phaser from "phaser";

@@ -1,4 +1,4 @@
-// gameBar.ts - Creates the top bar and game buttons.
+// gameBar.ts - Builds the top bar and its buttons during play.
 
 import Phaser from "phaser";
 import { oscurecerColor } from "../../ux-ui/colores.ts";
@@ -147,7 +147,12 @@ export function crearBarraSuperior(scene: Phaser.Scene, opciones: GameUIOptions)
     }).setOrigin(0, 0.5).setDepth(902);
 
     if (datosEtiqueta.texto !== "") {
-        nombre.setX(etiqueta.x + etiqueta.width + 16);
+        if (opciones.largeBoard) {
+            etiqueta.setFontSize(14).setY(20);
+            nombre.setY(44);
+        } else {
+            nombre.setX(etiqueta.x + etiqueta.width + 16);
+        }
     }
 
     let nombreVisible = nombreCompleto;

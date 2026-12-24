@@ -1,4 +1,4 @@
-// music.ts - Changes the music for each scene and regulates volume transitions.
+// music.ts - Plays each scene's music and fades tracks in and out.
 
 import type Phaser from "phaser";
 

@@ -1,4 +1,4 @@
-// accountControls.ts - Creates the sign-in tabs and the button to show the password.
+// accountControls.ts - Creates the account tabs and password visibility button.
 
 import { COLORES, colorTexto as textoColor, oscurecerColor } from "../../ux-ui/colores.ts";
 import type Phaser from "phaser";

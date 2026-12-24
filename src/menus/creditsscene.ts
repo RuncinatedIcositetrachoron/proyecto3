@@ -1,4 +1,4 @@
-// creditsscene.ts - Displays the game credits.
+// creditsscene.ts - Shows the game credits.
 
 import { COLORES, colorTexto as textoColor, oscurecerColor } from "../ux-ui/colores.ts";
 import Phaser from "phaser";

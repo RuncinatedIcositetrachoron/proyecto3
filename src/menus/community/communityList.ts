@@ -1,4 +1,4 @@
-// communityList.ts - Draws rows for published and downloaded levels.
+// communityList.ts - Lists created, published and downloaded levels.
 
 import { COLORES, colorTexto } from "../../ux-ui/colores.ts";
 import { spanish } from "../../core/ajustes.ts";

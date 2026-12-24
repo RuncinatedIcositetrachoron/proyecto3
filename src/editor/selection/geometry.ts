@@ -1,4 +1,4 @@
-// geometry.ts - Calculates selection coordinates, its center and links.
+// geometry.ts - Calculates selection bounds and transforms link coordinates.
 
 import type { EditorScene } from "../editorscene.ts";
 import type { TransformacionSeleccion } from "../editorTypes.ts";

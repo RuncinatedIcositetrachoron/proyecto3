@@ -1,4 +1,4 @@
-// playerMotion.ts - Controls Lindsey's animations and the timing of each step.
+// playerMotion.ts - Controls Lindsey's animations and step timing.
 
 import Phaser from "phaser";
 import type { Entity } from "../gameTypes.ts";
@@ -230,7 +230,8 @@ export class PlayerMotion {
                 if (community) {
                     player.sprite.setDepth(this.creation.boardRows + 1);
                 } else {
-                    const height = (this.scene.scale.height - player.sprite.y) / this.creation.pixelmultiplier +
+                    const bottom = this.creation.needsScroll ? this.creation.bounds.bottom + 12 : this.scene.scale.height;
+                    const height = (bottom - player.sprite.y) / this.creation.pixelmultiplier +
                         player.sprite.displayOriginY - 6;
                     player.sprite.setCrop(0, 0, player.sprite.width, Math.max(0, height));
                 }

@@ -1,4 +1,4 @@
-// tools.ts - Creates selection, editing, link and history buttons.
+// tools.ts - Creates the selection, editing, link and history buttons.
 
 import { spanish } from "../../core/ajustes.ts";
 import { crearBoton } from "../../ux-ui/botones.ts";

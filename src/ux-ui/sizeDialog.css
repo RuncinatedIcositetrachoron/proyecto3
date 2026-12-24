@@ -1,0 +1,127 @@
+/* sizeDialog.css - Styles the level dimensions and live grid preview. */
+
+.level-size {
+  width: 800px;
+  height: 600px;
+  margin: 0;
+  background: #080b17bb;
+  font: 16px Fuente, monospace;
+  color: #fff;
+}
+
+.level-size section {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  box-sizing: border-box;
+  width: 532px;
+  padding: 25px 30px 30px;
+  background: #171a2e;
+  border: 4px solid #63c05f;
+  box-shadow: 6px 6px #080b17;
+}
+
+.level-size h2 {
+  margin: 0 0 22px;
+  text-align: center;
+  font: 24px Fuente, monospace;
+  text-transform: uppercase;
+}
+
+.level-size .dimensions,
+.level-size .size-step,
+.level-size .size-presets,
+.level-size .size-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.level-size .size-fields {
+  display: grid;
+  gap: 14px;
+}
+
+.level-size .size-step {
+  margin-top: 7px;
+  gap: 8px;
+}
+
+.level-size button,
+.level-size input {
+  height: 40px;
+  font: inherit;
+  border: 0;
+  border-radius: 0;
+  box-sizing: border-box;
+  color: #222034;
+  text-align: center;
+  background: #cbdbfc;
+  box-shadow: 3px 3px #080b17;
+}
+
+.level-size button {
+  cursor: pointer;
+  min-width: 40px;
+  flex: 1;
+}
+
+.level-size input {
+  appearance: textfield;
+  width: 108px;
+  background: #222034;
+  border: 2px solid #6f87b0;
+  color: white;
+}
+
+.level-size input::-webkit-inner-spin-button,
+.level-size input::-webkit-outer-spin-button {
+  appearance: none;
+}
+
+.level-size :focus-visible {
+  outline: 2px solid #e6c56a;
+  outline-offset: 2px;
+}
+
+.level-size button:hover { filter: brightness(.88); }
+.level-size button:active { transform: translate(1px, 1px); }
+.level-size .selected { background: #e6c56a; }
+.level-size .size-actions button { background: #f08080; }
+.level-size .size-actions button[type=submit] { background: #63c05f; }
+.level-size .size-actions button:disabled { background: #79869e; cursor: default; }
+
+.level-size .size-preview {
+  width: 222px;
+  height: 154px;
+  background: #101329;
+  display: grid;
+  place-items: center;
+}
+
+.level-size .size-preview div {
+  background-color: #40406e;
+  background-image: linear-gradient(#252745 1px, transparent 1px),
+                    linear-gradient(90deg, #252745 1px, transparent 1px);
+  outline: 2px solid #95add6;
+}
+
+.level-size .size-presets {
+  margin-top: 24px;
+  font-size: 14px;
+}
+
+.level-size p {
+  display: grid;
+  place-items: center;
+  color: #c5c6d9;
+  font-size: 14px;
+  text-align: center;
+  line-height: 20px;
+  min-height: 42px;
+  margin: 12px 0;
+}
+
+.level-size p.error { color: #f08080; }

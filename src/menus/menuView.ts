@@ -1,4 +1,4 @@
-// menuView.ts - Draws options, icons and the profile in the main menu.
+// menuView.ts - Draws the main menu options, icons and player profile.
 
 import { COLORES, colorTexto as textoColor } from "../ux-ui/colores.ts";
 import { esInvitado } from "../data/datosDemo.ts";

@@ -1,4 +1,4 @@
-// colores.ts - Defines the palette and converts colors to each control format.
+// colores.ts - Defines the color palette and formats colors for UI controls.
 
 ////////////////////
 // SHARED PALETTE //

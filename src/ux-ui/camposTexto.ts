@@ -1,4 +1,4 @@
-// camposTexto.ts - Creates text fields and limits entered characters.
+// camposTexto.ts - Creates text fields and filters input.
 
 import { COLORES, colorTexto as textoColor } from "./colores.ts";
 import Phaser from "phaser";

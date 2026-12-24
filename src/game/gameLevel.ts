@@ -1,4 +1,4 @@
-// gameLevel.ts - Loads the level and chooses its name and tutorial.
+// gameLevel.ts - Loads the level, its name and its tutorial.
 
 import type Phaser from "phaser";
 import { COLORES, colorTexto as textoColor } from "../ux-ui/colores.ts";
@@ -18,7 +18,7 @@ export class GameLevel {
     //TEST
     public testeando = false;
     public modoTest = false;
-    public nivelTest: GameTypeLevel = [];
+    public nivelTest?: GameTypeLevel;
 
     public nivelDescargado: any = null;
     public idGlobalDescargado: number | null = null;
@@ -49,7 +49,7 @@ export class GameLevel {
         }
         if (data.modoTest === true) {
             this.modoTest = true;
-            if (Array.isArray(data.nivelTest)) {
+            if (data.nivelTest) {
                 this.nivelTest = data.nivelTest;
             }
             return;

@@ -1,4 +1,4 @@
-// rotate.ts - Rotates and reflects selected pieces and portals.
+// rotate.ts - Rotates and flips selected tiles and portals.
 
 import { cellObject, cellTerrain, encodeCell, hasPlate } from "../../game/board/terrain.ts";
 import { esParedExteriorPortal } from "../../game/portals/portales.ts";

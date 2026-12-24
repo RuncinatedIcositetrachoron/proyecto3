@@ -1,6 +1,7 @@
-// header.ts - Creates the top bar with the level name and actions.
+// header.ts - Builds the top bar with the level name and actions.
 
 import Phaser from "phaser";
+import { DEFAULT_COLUMNS, DEFAULT_ROWS } from "../../levels/boardSize.ts";
 import { COLORES, colorTexto } from "../../ux-ui/colores.ts";
 import { spanish } from "../../core/ajustes.ts";
 import { crearBoton } from "../../ux-ui/botones.ts";
@@ -16,8 +17,8 @@ import { crearFondoTablero } from "./editorUI.ts";
 export function crearEncabezado(editor: EditorScene): void {
   editor.textures.get("iconosTransformacion").setFilter(Phaser.Textures.FilterMode.NEAREST);
   editor.cameras.main.setBackgroundColor(colorTexto(COLORES.fondo));
-  editor.columns = 17;
-  editor.rows = 11;
+  editor.columns = DEFAULT_COLUMNS;
+  editor.rows = DEFAULT_ROWS;
 
   if (editor.nivelId !== null) {
     const nivel = obtenerNivel(editor.nivelId);
@@ -82,11 +83,13 @@ export function crearEncabezado(editor: EditorScene): void {
     0.12
   );
 
+  editor.view.onBoard(editor.hoverCell);
   editor.hoverCell.setStrokeStyle(2, COLORES.borde, 0.65);
   editor.hoverCell.setVisible(false);
   editor.hoverCell.setDepth(6);
 
   editor.hoverTile = editor.add.image(0, 0, "editorTiles", 0);
+  editor.view.onBoard(editor.hoverTile);
   editor.hoverTile.setDisplaySize(editor.cellsize, editor.cellsize);
   editor.hoverTile.setAlpha(0.6);
   editor.hoverTile.setDepth(5);

@@ -1,4 +1,4 @@
-// moveAnimation.ts - Animates piece movement and falls.
+// moveAnimation.ts - Animates moving and falling objects.
 
 import type Phaser from "phaser";
 import type { Entity } from "../gameTypes.ts";

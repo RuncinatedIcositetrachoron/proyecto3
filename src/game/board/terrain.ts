@@ -1,4 +1,4 @@
-// terrain.ts - Encodes each tile's contents and determines floor height.
+// terrain.ts - Encodes tile contents and determines floor height.
 
 export const FLOOR = 15;
 export const HOLE = 71;

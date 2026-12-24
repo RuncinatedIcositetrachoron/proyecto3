@@ -1,4 +1,4 @@
-// editorLevel.ts - Validates, saves and tests the level being edited.
+// editorLevel.ts - Validates, saves and playtests the current level.
 
 import { COLORES } from "../ux-ui/colores.ts";
 import { spanish } from "../core/ajustes.ts";
@@ -118,6 +118,7 @@ export async function guardarNivelActual(editor: EditorScene): Promise<void> {
   nivel.tablero = getBoardState(editor);
   nivel.portales = getPortalState(editor);
   nivel.links = copiarLinks(editor);
+  nivel.darkLayer = editor.darkLayer;
 
   const estadoEnviado = editor.getEditorState();
 
@@ -260,20 +261,7 @@ export function testearNivel(editor: EditorScene): void {
     }
   }
 
-  let darkLayer: number[][] | undefined = undefined;
-  if (editor.nivelId !== null) {
-    const guardado = obtenerNivel(editor.nivelId);
-    if (guardado !== undefined) {
-      darkLayer = guardado.darkLayer;
-    }
-  }
-
-  const nivelTest = convertirNivel({
-    tablero: nivel.tablero,
-    portales: nivel.portales,
-    links: nivel.links,
-    darkLayer: darkLayer
-  });
+  const nivelTest = convertirNivel(nivel);
   const transition = editor.scene.get("transition") as TransitionScene;
 
   transition.changeScene(

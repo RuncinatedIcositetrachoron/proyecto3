@@ -1,4 +1,4 @@
-// gameHints.ts - Displays movement keys and the death screen.
+// gameHints.ts - Shows movement hints and the death screen.
 
 import type Phaser from "phaser";
 import { COLORES, colorTexto as textoColor } from "../../ux-ui/colores.ts";

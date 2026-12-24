@@ -1,4 +1,4 @@
-// menuscene.ts - Manages navigation from the main menu.
+// menuscene.ts - Handles navigation from the main menu.
 
 import { COLORES, colorTexto as textoColor } from "../ux-ui/colores.ts";
 import Phaser from "phaser";

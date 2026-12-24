@@ -1,4 +1,4 @@
-// hotbar.ts - Manages the piece bar, its variants and the eraser.
+// hotbar.ts - Handles tile selection, variants and the eraser.
 
 import type Phaser from "phaser";
 import { COLORES } from "../../ux-ui/colores.ts";
@@ -26,7 +26,7 @@ export function crearHotbar(editor: EditorScene): void {
   const separacion = tamaño + espacio;
   const anchoHotbar = editor.tilesHotbar.length * separacion - espacio;
   const y = editor.yHotbar;
-  const centroX = editor.board_offset_x + editor.board_width / 2;
+  const centroX = editor.margenPanel + editor.anchoPanelTablero / 2;
 
   let x = centroX - anchoHotbar / 2 + tamaño / 2;
 

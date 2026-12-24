@@ -1,4 +1,4 @@
-// gameSound.ts - Plays movement, plate, reflection and door effects.
+// gameSound.ts - Plays sounds for movement, pressure plates, reflections and doors.
 
 import type Phaser from "phaser";
 import { ajustes } from "../core/ajustes.ts";

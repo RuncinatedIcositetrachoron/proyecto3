@@ -1,4 +1,4 @@
-// api.ts - Sends user, level and progress queries to the server.
+// api.ts - Sends account, level and progress requests to the server.
 
 import { editorAApi, apiAEditor } from "../levels/parserApi.ts";
 import type { ElementoAPI, NivelEditor } from "../levels/parserApi.ts";

@@ -1,4 +1,4 @@
-// adminNiveles.ts - Imports and exports levels in JSON files.
+// adminNiveles.ts - Imports and exports levels as JSON files.
 
 import { COLORES, colorTexto as textoColor, oscurecerColor } from "../ux-ui/colores.ts";
 import Phaser from "phaser";
@@ -333,17 +333,10 @@ export function abrirExportacionOficiales(escena: LevelsScene): void {
     actualizarBotones();
   }
 
-  async function crear() {
-    if (ocupado) {
-      return;
-    }
-    try {
-      const nivel = await crearNivel(11, 17);
-      cerrar();
-      escena.scene.start("editor", { nivelId: nivel.id });
-    } catch (error: any) {
-      estado.setText(textoOpciones[12][spanish] + String(error));
-    }
+  function crear() {
+    if (ocupado) return;
+    cerrar();
+    escena.elegirTamano();
   }
 
   function cerrar() {
@@ -406,7 +399,7 @@ export function abrirImportacionNiveles(escena: LevelsScene): void {
 
     for (let i = 0; i < niveles.length; i++) {
       const nivel = apiAEditor(niveles[i]);
-      const nuevo = await crearNivel(11, 17);
+      const nuevo = await crearNivel();
       nivel.id = nuevo.id;
       nivel.ultimaModificacion = Date.now();
       await actualizarNivel(nivel);
